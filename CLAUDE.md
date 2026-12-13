@@ -23,3 +23,10 @@
 ## Before going public
 - The owner doesn't want their email public. Before this repo is made public or the site launches publicly,
   change `USER_AGENT` in `src/worker.js` from the email to a URL (the site's domain, or the GitHub repo link).
+
+## Open to-dos
+- Owner adds the `RIDB_KEY` secret in Cloudflare, then runs `/api/refresh?key=...&rebuild` to pull federal campgrounds.
+- Burn bans: read the Texas A&M Forest Service feed (https://tfsfrp.tamu.edu/WILDFIRES/BURNBAN.XML or BURNBAN.txt)
+  once a day with our User-Agent, credit and link the Forest Service on the site, and match each park to its county.
+  Waiting on the owner to paste the feed's format (Claude's web reader is blocked by that server's robots rule).
+- Waiting on replies from Aspira and Texas Parks and Wildlife about state park availability data (requested Dec 13, 2026).
