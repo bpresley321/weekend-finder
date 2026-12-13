@@ -14,19 +14,28 @@ const decode = s => s
 
 // Feed item: title "79 Texas Burn Bans - 12/11/2026 4:00:27 PM", description "ARCHER, ARMSTRONG, ...".
 export function parseBurnBans(xml) {
-  const item = /<item[\s>][\s\S]*?<\/item>/i.exec(xml)?.[0] || xml;
-  const title = decode(/<title>([\s\S]*?)<\/title>/i.exec(item)?.[1] || '').trim();
-  const desc = decode(/<description>([\s\S]*?)<\/description>/i.exec(item)?.[1] || '').replace(/<[^>]+>/g, ' ');
-  // County names are upper case and comma separated. Pull the longest such run.
-  const runs = desc.match(/[A-Z][A-Z .'-]*[A-Z](?:\s*,\s*[A-Z][A-Z .'-]*[A-Z])*/g) || [];
-  const list = (runs.sort((a, b) => b.length - a.length)[0] || '')
-    .split(',').map(s => s.trim().replace(/\s+/g, ' ')).filter(s => s.length > 1);
-  const count = +(/^(\d+)/.exec(title)?.[1] ?? NaN);
-  const asOf = /-\s*(\d{1,2}\/\d{1,2}\/\d{4}[^<]*)$/.exec(title)?.[1]?.trim() || null;
-  if (Number.isFinite(count) && count === 0) return { asOf, counties: [] };
-  if (!list.length) throw new Error('no county list found in the burn ban feed');
+  const text = String(xml);
+  const item = /<item[\s>][\s\S]*?<\/item>/i.exec(text)?.[0] || text;
+  const title = decode(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(item)?.[1] || '').trim();
+  // County names are upper case and comma separated. Look in the item's description first,
+  // then anywhere in the feed (decoded twice, in case the list is escaped HTML), and take the longest run.
+  const plain = t => decode(decode(t)).replace(/<[^>]+>/g, ' ');
+  const desc = /<description[^>]*>([\s\S]*?)<\/description>/gi;
+  const places = [];
+  for (let m; (m = desc.exec(item));) places.push(plain(m[1]));
+  places.push(plain(item), plain(text));
+  const RUN = /[A-Z][A-Z .'-]*[A-Z](?:\s*,\s*[A-Z][A-Z .'-]*[A-Z])+/g;
+  let best = '';
+  for (const p of places) for (const r of p.match(RUN) || []) if (r.length > best.length) best = r;
+  const list = best.split(',').map(s => s.trim().replace(/\s+/g, ' ')).filter(s => s.length > 1);
+  const head = /(\d+)\s+Texas Burn Bans?\s*-\s*([^<]+)/i.exec(title) || /(\d+)\s+Texas Burn Bans?\s*-\s*([^<]+?)(?:<|$)/im.exec(plain(text));
+  const count = head ? +head[1] : NaN;
+  const asOf = head ? head[2].trim() : null;
+  if (count === 0) return { asOf, counties: [] };
+  const sample = () => ` (received ${text.length} characters, starting: ${text.slice(0, 160).replace(/\s+/g, ' ')})`;
+  if (!list.length) throw new Error('no county list found in the burn ban feed' + sample());
   if (Number.isFinite(count) && Math.abs(count - list.length) > 2) {
-    throw new Error(`burn ban feed says ${count} counties but lists ${list.length}`);
+    throw new Error(`burn ban feed says ${count} counties but lists ${list.length}` + sample());
   }
   return { asOf, counties: list };
 }
@@ -61,4 +70,15 @@ export function countyOf(index, lon, lat) {
     if (inRings(c.rings, lon, lat)) return c.name;
   }
   return null;
+}
+
+// For points just outside every outline (a shoreline campground, a simplified border),
+// use the county with the closest boundary point.
+export function nearestCounty(index, lon, lat) {
+  let best = null, bd = Infinity;
+  for (const c of index) for (const r of c.rings) for (const [x, y] of r) {
+    const d = (x - lon) ** 2 + (y - lat) ** 2;
+    if (d < bd) { bd = d; best = c.name; }
+  }
+  return bd < 0.05 ? best : null; // within roughly 15 miles
 }

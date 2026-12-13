@@ -34,3 +34,14 @@ test('finds the county for a point', () => {
   assert.equal(countyOf(idx, -103.94, 30.6), 'JEFF DAVIS');
   assert.equal(countyOf(idx, -95, 30), null);
 });
+
+test('reads escaped HTML and lists outside the description', () => {
+  const esc = FEED.replace(`<description>${LIST}</description>`, `<description>&lt;p&gt;${LIST.replace(/, /g, ',&lt;br/&gt; ')}&lt;/p&gt;</description>`);
+  assert.equal(parseBurnBans(esc).counties.length, 79);
+  const other = FEED.replace(`<description>${LIST}</description>`, `<description>Map</description><content>${LIST}</content>`);
+  assert.equal(parseBurnBans(other).counties.length, 79);
+});
+
+test('explains what it received when the list is missing', () => {
+  assert.throws(() => parseBurnBans('<html><body>Access denied</body></html>'), /starting: <html><body>Access denied/);
+});

@@ -4,7 +4,7 @@
 import curated from '../public/parks.json';
 import { weekendWindow, summarize } from './weather.js';
 import { TPWD_CAMPGROUNDS_URL, buildParkList, ridbUrl, RIDB_PAGE, ridbParks, mergeFederal } from './parks.js';
-import { BURN_BAN_FEED, BURN_BAN_PAGE, COUNTIES_URL, parseBurnBans, countyIndex, countyOf } from './bans.js';
+import { BURN_BAN_FEED, BURN_BAN_PAGE, COUNTIES_URL, parseBurnBans, countyIndex, countyOf, nearestCounty } from './bans.js';
 
 const BANS_MAX_AGE = 6 * 3600e3; // check the burn ban feed every 6 hours
 
@@ -114,7 +114,7 @@ async function getParks(env, { build = true, force = false } = {}) {
       if (!r.ok) throw new Error(`${r.status} from the county map`);
       const index = countyIndex((await r.json()).features);
       if (index.length < 200) throw new Error(`only ${index.length} counties in the county map`);
-      for (const p of list) p.county = countyOf(index, p.lon, p.lat);
+      for (const p of list) p.county = countyOf(index, p.lon, p.lat) || nearestCounty(index, p.lon, p.lat);
       counties = true;
     } catch (err) {
       federalError = [federalError, `counties: ${err.message}`].filter(Boolean).join('; ');
