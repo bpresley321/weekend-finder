@@ -134,15 +134,25 @@ const km = (a, b, c, d) => {
 // Turn RIDB facilities into park records. Only campgrounds with a location in Texas.
 export function ridbParks(facilities, curated) {
   const corps = curated.filter(c => c.corps);
-  const out = [];
+  const out = [], seen = new Set();
   for (const f of facilities || []) {
     const lat = +f.FacilityLatitude, lon = +f.FacilityLongitude;
     if (!/campground/i.test(f.FacilityTypeDescription || '')) continue;
+    // Recreation.gov files reservable picnic shelters and day-use areas as campgrounds too.
+    if (/pavilion|shelter|day use|day-use|picnic|boat ramp|marina/i.test(f.FacilityName || '')) continue;
+    if (seen.has(String(f.FacilityID))) continue;
+    seen.add(String(f.FacilityID));
     if (!(lat > 25.8 && lat < 36.6 && lon > -106.7 && lon < -93.5)) continue;
     const type = agencyOf(f);
-    const name = titleCase(f.FacilityName || 'Campground');
-    // Match a hand-curated Army COE park within 2 km to keep its highlight and popularity.
-    const c = corps.find(p => km(p.lon, p.lat, lon, lat) < 2);
+    const name = titleCase(f.FacilityName || 'Campground')
+      .replace(/\s*\(Tx\)\s*$/i, '')          // "Hickory Creek (Tx)" -> "Hickory Creek"
+      .replace(/,\s*Tx\)\s*$/i, ')')           // "Cottonwood (Big Bend, Tx)" -> "Cottonwood (Big Bend)"
+      .trim();
+    // Match a hand-curated Army COE park (same name start, within 15 km) to keep its highlight and popularity.
+    const c = type === 'coe' && corps.find(p => {
+      const short = p.name.split(/ Park,|,/)[0].toLowerCase();
+      return km(p.lon, p.lat, lon, lat) < 15 && name.toLowerCase().startsWith(short);
+    });
     const h = hash(String(f.FacilityID));
     out.push({
       id: c?.id || `ridb-${f.FacilityID}`,
@@ -167,7 +177,9 @@ export function ridbParks(facilities, curated) {
 // Combine the state list with federal campgrounds. Curated COE parks that RIDB doesn't
 // cover stay in; ones it does cover are replaced by the RIDB record (which keeps their details).
 export function mergeFederal(stateList, federal, curated) {
+  // Recreation.gov is the authority for Army COE parks: once it returns a real list, our
+  // hand-entered COE parks are dropped unless one was matched (and so is already in `federal`).
   const ids = new Set(federal.map(p => p.id));
-  const keep = stateList.filter(p => !p.corps || !ids.has(p.id));
+  const keep = stateList.filter(p => !p.corps || (federal.length < 20 && !ids.has(p.id)));
   return [...keep, ...federal].sort((a, b) => a.name.localeCompare(b.name));
 }

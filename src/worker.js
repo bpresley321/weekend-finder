@@ -33,7 +33,7 @@ export default {
     // Manual refresh: /api/refresh?key=YOUR_REFRESH_KEY  (add &rebuild to also rebuild the park list now)
     if (url.pathname === '/api/parks') {
       const { list } = await getParks(env, { build: false });
-      return json(list, 200, { 'Cache-Control': 'public, max-age=3600' });
+      return json(list, 200, { 'Cache-Control': 'public, max-age=600' });
     }
 
     if (url.pathname === '/api/refresh') {
@@ -115,6 +115,8 @@ async function getParks(env, { build = true, force = false } = {}) {
       const index = countyIndex((await r.json()).features);
       if (index.length < 200) throw new Error(`only ${index.length} counties in the county map`);
       for (const p of list) p.county = countyOf(index, p.lon, p.lat) || nearestCounty(index, p.lon, p.lat);
+      // Drop federal campgrounds outside Texas (Recreation.gov's state filter lets a few through).
+      list = list.filter(p => p.county || !String(p.id).startsWith('ridb-'));
       counties = true;
     } catch (err) {
       federalError = [federalError, `counties: ${err.message}`].filter(Boolean).join('; ');

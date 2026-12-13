@@ -82,3 +82,27 @@ test('federal campgrounds: agency, names, curated match, merge', () => {
   assert.equal(merged.filter(p => p.id === 'ce').length, 1);  // no duplicate Cedar Breaks
   assert.ok(merged.some(p => p.id === 'pc'));                  // curated COE parks RIDB didn't cover stay
 });
+
+test('federal cleanup: no shelters or day-use, tidy names, no duplicate ids, COE handover', () => {
+  const coe = (id, name, lat, lon) => ({ FacilityID: id, FacilityName: name, FacilityTypeDescription: 'Campground', FacilityLatitude: lat, FacilityLongitude: lon, ORGANIZATION: [{ OrgAbbrevName: 'USACE' }] });
+  const fac = [
+    coe('10', 'LAKELAND PAVILION', 33.10, -96.44),
+    coe('11', 'BRUSHY CREEK DAY USE', 31.0, -97.5),
+    coe('12', 'HICKORY CREEK (TX)', 33.1, -97.0),
+    coe('12', 'HICKORY CREEK (TX)', 33.1, -97.0),
+    coe('13', 'TAYLOR', 30.6642, -97.3644),
+    { FacilityID: '14', FacilityName: 'COTTONWOOD (BIG BEND, TX)', FacilityTypeDescription: 'Campground', FacilityLatitude: 29.14, FacilityLongitude: -103.52, ORGANIZATION: [{ OrgAbbrevName: 'NPS' }] }
+  ];
+  for (let i = 0; i < 20; i++) fac.push(coe(String(100 + i), 'SOME PARK ' + i, 31 + i * 0.01, -97));
+  const fed = ridbParks(fac, curated);
+  const names = fed.map(p => p.name);
+  assert.ok(!names.some(n => /Pavilion|Day Use/.test(n)));
+  assert.equal(names.filter(n => n === 'Hickory Creek').length, 1);
+  assert.ok(names.includes('Cottonwood (Big Bend)'));
+  const taylor = fed.find(p => p.name.startsWith('Taylor'));
+  assert.equal(taylor.id, 'tp');                         // matched the hand-entered Taylor Park
+  assert.equal(taylor.hi, 'Fishing and birding');
+  const merged = mergeFederal(buildParkList([f('Colorado Bend', -98.45, 31.02)], curated), fed, curated);
+  assert.equal(merged.filter(p => p.id === 'tp').length, 1);
+  assert.ok(!merged.some(p => p.id === 'pc'));          // unmatched hand-entered COE parks are dropped
+});
