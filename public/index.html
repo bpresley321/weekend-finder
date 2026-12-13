@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#F4F2EC,#151A17);--ink:light-dark(#1F2A24,#ECE8DE);--muted:light-dark(#5E5D52,#B3AE9F);--card:light-dark(#FFFFFF,#1F2622);--line:light-dark(#E2DDD1,#33403A);--field:light-dark(#BDB6A5,#4A5550);--pine:light-dark(#1F3B2D,#A9CDB4);--btn:light-dark(#1F3B2D,#3E6B52);--land:light-dark(#F7F5EF,#222A26);--out:light-dark(#E4E0D3,#181E1B);--road:light-dark(#A39C88,#6E6A5E);--river:light-dark(#9CC3C7,#3F6E73);--band:light-dark(#E9E4D8,#1E2622);--accent:#D9603B}
+:root{color-scheme:light dark;--bg:light-dark(#F4F2EC,#151A17);--ink:light-dark(#1F2A24,#ECE8DE);--muted:light-dark(#5E5D52,#B3AE9F);--card:light-dark(#FFFFFF,#1F2622);--line:light-dark(#E2DDD1,#33403A);--field:light-dark(#BDB6A5,#4A5550);--pine:light-dark(#1F3B2D,#A9CDB4);--btn:light-dark(#1F3B2D,#3E6B52);--land:light-dark(#FBFAF7,#1E2421);--out:light-dark(#EEECE6,#161A18);--road:light-dark(#D6D2C7,#3C433F);--faint:light-dark(#A19E93,#7A7D76);--river:light-dark(#9CC3C7,#3F6E73);--band:light-dark(#E9E4D8,#1E2622);--accent:#D9603B}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -115,10 +115,9 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
 .pin{cursor:pointer}
 #map text{font-family:Inter,sans-serif;font-weight:600;paint-order:stroke;stroke:var(--land);stroke-linejoin:round}
 .pin text{fill:var(--ink)}
-.pin.on circle.d{stroke:#2E7D86;stroke-width:3}
-.pin.on text{font-weight:800}
-.ring{fill:none;stroke:#2E7D86;stroke-opacity:.45;opacity:0}
+.ring{fill:none;stroke:light-dark(#111,#fff);opacity:0}
 .pin.on .ring{opacity:1}
+.pin.on text{fill:light-dark(#000,#fff)}
 @media(max-width:860px){.res{grid-template-columns:minmax(0,1fr)}.mapbox{position:relative;top:0;order:-1}#map{height:320px}}
 @media(max-width:600px){.card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px 12px;padding:14px}.sc{width:48px;height:48px;font-size:20px}.sc small{font-size:8px}.t h3{font-size:16px}.w{gap:2px 12px}.book{grid-column:2;justify-self:start;height:40px;padding:0 22px}}
 </style>
@@ -129,7 +128,7 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
   </section>
   <aside class="mapbox" aria-label="Map of parks">
     <svg id="map" role="img" aria-label="Map of Texas parks within your drive time, with interstates and US highways"></svg>
-    <div class="legend"><span><i style="background:#1F3B2D"></i>Great 85+</span><span><i style="background:#4F7A5B"></i>Good 70–84</span><span><i style="background:#D8A657"></i>Fair 55–69</span><span><i style="background:#B5533C"></i>Low</span><span><i style="background:#B7B3A6"></i>Full</span><span><i style="background:var(--road);border-radius:1px;height:3px;width:14px"></i>Highways</span></div>
+    <div class="legend"><span><i style="background:#0F7B3A"></i>Great 85+</span><span><i style="background:#6CBF5B"></i>Good 70–84</span><span><i style="background:#F2B705"></i>Fair 55–69</span><span><i style="background:#D7263D"></i>Low</span><span><i style="background:#A3A3A3"></i>Full</span><span><i style="background:var(--road);border-radius:1px;height:3px;width:14px"></i>Highways</span></div>
   </aside>
 </main>
 
@@ -194,18 +193,25 @@ const weather=(w,type)=>{const lo0=Math.min(...w.lo),fl=chill(lo0,w.wind??w.gust
 const avail=n=>n<=0?0:n<=2?40:n<=5?70:n<=10?90:100;
 const miles=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((d-b)*r/2)**2+Math.cos(b*r)*Math.cos(d*r)*Math.sin((c-a)*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
 const fmtH=h=>{const m=Math.max(5,Math.round(h*60/5)*5);return m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')};
-const tier=(s,full)=>full?{n:'Full',bg:'#B7B3A6',fg:'#2E322F'}:s>=85?{n:'Great',bg:'#1F3B2D',fg:'#FFFFFF'}:s>=70?{n:'Good',bg:'#4F7A5B',fg:'#FFFFFF'}:s>=55?{n:'Fair',bg:'#D8A657',fg:'#3A2A00'}:{n:'Low',bg:'#B5533C',fg:'#FFFFFF'};
+const tier=(s,full)=>full?{n:'Full',bg:'#A3A3A3',fg:'#1E1E1E'}:s>=85?{n:'Great',bg:'#0F7B3A',fg:'#FFFFFF'}:s>=70?{n:'Good',bg:'#6CBF5B',fg:'#0F2A0A'}:s>=55?{n:'Fair',bg:'#F2B705',fg:'#3A2A00'}:{n:'Low',bg:'#D7263D',fg:'#FFFFFF'};
 const titleCounty=c=>String(c||'').toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase());
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const $=id=>document.getElementById(id);
 let home=['Austin',-97.74,30.27],rows=[],active=null;
 
+const PREFS='wf:prefs';
+function savePrefs(){try{localStorage.setItem(PREFS,JSON.stringify({zip:$('zip').value.trim(),hrs:$('hrs').value,camper:$('camper').value,ban:$('ban').checked,dark:$('dark').checked}))}catch(e){}}
+function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREFS)||'null');if(!p)return;
+  if(p.zip)$('zip').value=p.zip;
+  for(const k of ['hrs','camper'])if(p[k]&&[...$(k).options].some(o=>o.value===p[k]))$(k).value=p[k];
+  $('ban').checked=!!p.ban;$('dark').checked=!!p.dark}catch(e){}}
 function run(){
   const z=$('zip').value.trim();
   const zz=ZIPS[z];
   if(zz){home=[nearTown(zz[0],zz[1])||'ZIP '+z,zz[0],zz[1]];$('note').textContent=''}
   else if(Object.keys(ZIPS).length)$('note').textContent=(/^\d{5}$/.test(z)?z+" isn't a Texas zip code we know.":'Enter a 5-digit Texas zip code.')+' Showing results near '+home[0]+'.';
+  if(zz)savePrefs();
   const hrs=+$('hrs').value,type=$('camper').value,noBan=$('ban').checked,dark=$('dark').checked;
   rows=P.map(p=>{const d=miles(home[1],home[2],p.lon,p.lat),h=d*1.25/55,ws=weather(p.w,type),av=avail(p.sites),lk=(5-p.pop)/4*100;
     let s=.45*ws+.35*av+.20*lk;return {...p,h,ws,score:Math.round(s),full:p.sites===0}})
@@ -280,7 +286,7 @@ function draw(){
   const pt=a=>a.map(([lo,la])=>X(lo).toFixed(1)+','+Y(la).toFixed(1)).join(' ');
   let s='<rect x="'+vx+'" y="'+vy+'" width="'+vw+'" height="'+vh+'" fill="var(--out)"></rect>';
   s+='<polygon points="'+pt(TX)+'" fill="var(--land)" stroke="var(--road)" stroke-width="'+(1*k)+'"></polygon>';
-  s+='<circle cx="'+hx+'" cy="'+hy+'" r="'+rad+'" fill="#2E7D86" fill-opacity=".07" stroke="#2E7D86" stroke-opacity=".5" stroke-width="'+(1.2*k)+'" stroke-dasharray="'+(5*k)+' '+(4*k)+'"></circle>';
+  s+='<circle cx="'+hx+'" cy="'+hy+'" r="'+rad+'" fill="var(--faint)" fill-opacity=".06" stroke="var(--faint)" stroke-opacity=".8" stroke-width="'+(1.2*k)+'" stroke-dasharray="'+(5*k)+' '+(4*k)+'"></circle>';
   ROADS.forEach(([n,i,a])=>{s+='<polyline points="'+pt(a)+'" fill="none" stroke="var(--road)" stroke-width="'+((i?2.4:1.4)*k)+'" stroke-linejoin="round" stroke-linecap="round"'+(i?'':' stroke-dasharray="'+(6*k)+' '+(3*k)+'"')+'></polyline>'});
   const placed=[],fits=r=>r.x>vx&&r.y>vy&&r.x+r.w<vx+vw&&r.y+r.h<vy+vh&&!placed.some(q=>r.x<q.x+q.w&&r.x+r.w>q.x&&r.y<q.y+q.h&&r.y+r.h>q.y);
   const label=(x,y,txt,px,cls,fill,dot)=>{const w=txt.length*px*.6*k+6*k,h=px*1.3*k,g=dot*k+3*k;
@@ -290,19 +296,19 @@ function draw(){
     return ''};
   placed.push({x:hx-9*k,y:hy-9*k,w:18*k,h:18*k});
   // road labels at a midpoint inside view
-  ROADS.forEach(([n,i,a])=>{const m=a[Math.floor(a.length/2)],x=X(m[0]),y=Y(m[1]);if(x>vx&&x<vx+vw&&y>vy&&y<vy+vh){const w=n.length*6.2*k+8*k,h=14*k;const r={x:x-w/2,y:y-h/2,w,h};if(fits(r)){placed.push(r);s+='<rect x="'+r.x+'" y="'+r.y+'" width="'+w+'" height="'+h+'" rx="'+(3*k)+'" fill="'+(i?'#2F5D3A':'var(--card)')+'" stroke="var(--road)" stroke-width="'+(.8*k)+'"></rect><text x="'+x+'" y="'+(y+4*k)+'" text-anchor="middle" font-size="'+(10*k)+'" font-weight="700" stroke-width="0" fill="'+(i?'#FFFFFF':'var(--ink)')+'">'+n+'</text>'}}});
+  ROADS.forEach(([n,i,a])=>{const m=a[Math.floor(a.length/2)],x=X(m[0]),y=Y(m[1]);if(x>vx&&x<vx+vw&&y>vy&&y<vy+vh){const w=n.length*6.2*k+8*k,h=14*k;const r={x:x-w/2,y:y-h/2,w,h};if(fits(r)){placed.push(r);s+='<rect x="'+r.x+'" y="'+r.y+'" width="'+w+'" height="'+h+'" rx="'+(3*k)+'" fill="'+(i?'var(--faint)':'var(--land)')+'" stroke="var(--road)" stroke-width="'+(.8*k)+'"></rect><text x="'+x+'" y="'+(y+4*k)+'" text-anchor="middle" font-size="'+(10*k)+'" font-weight="700" stroke-width="0" fill="'+(i?'var(--land)':'var(--faint)')+'">'+n+'</text>'}}});
   // pins: active and top ranked first so they keep labels
-  const order=[...rows].sort((a,b)=>(b.id===active)-(a.id===active)||(a.full-b.full)||(b.score-a.score));
+  const order=[...rows].sort((a,b)=>(a.full-b.full)||(b.score-a.score));
   let pins='';
-  order.forEach((p,i)=>{const x=X(p.lon),y=Y(p.lat),t=tier(p.score,p.full),on=p.id===active,r=(on?8:i<3?6.5:5)*k;
+  order.forEach((p,i)=>{const x=X(p.lon),y=Y(p.lat),t=tier(p.score,p.full),on=p.id===active,r=(i<3?6.5:5.5)*k;
     placed.push({x:x-r,y:y-r,w:2*r,h:2*r});
     const short=p.name.replace(/ State (Park|Natural Area)/,'').replace(/ Park,.*/,'').replace(/,.*/,'');
     const txt=short+(p.full?' · Full':' '+p.score);
-    pins+='<g class="pin'+(on?' on':'')+'" data-id="'+p.id+'" tabindex="0" role="button" aria-label="'+esc(p.name+', '+(p.full?'full':'score '+p.score))+'"><circle class="ring" cx="'+x+'" cy="'+y+'" r="'+(r+5*k)+'" stroke-width="'+(4*k)+'"></circle><circle class="d" cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+t.bg+'" stroke="#FFFFFF" stroke-width="'+(2*k)+'"></circle>'
-      +label(x,y,txt,i<3||on?12:11,'',null,r/k)+'</g>'});
+    pins+='<g class="pin'+(on?' on':'')+'" data-id="'+p.id+'" tabindex="0" role="button" aria-label="'+esc(p.name+', '+(p.full?'full':'score '+p.score))+'"><circle class="ring" cx="'+x+'" cy="'+y+'" r="'+(r+3*k)+'" stroke-width="'+(2.5*k)+'"></circle><circle class="d" cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+t.bg+'" stroke="#FFFFFF" stroke-width="'+(2*k)+'"></circle>'
+      +label(x,y,txt,i<3?12:11,'',null,r/k+3)+'</g>'});
   // cities after pins so pins win space
   let cities='';
-  CITIES.forEach(([n,lo,la])=>{const x=X(lo),y=Y(la);if(x>vx&&x<vx+vw&&y>vy&&y<vy+vh){cities+='<circle cx="'+x+'" cy="'+y+'" r="'+(2.2*k)+'" fill="var(--muted)"></circle>'+label(x,y,n.toUpperCase(),9.5,'','var(--muted)',2.2)}});
+  CITIES.forEach(([n,lo,la])=>{const x=X(lo),y=Y(la);if(x>vx&&x<vx+vw&&y>vy&&y<vy+vh){cities+='<circle cx="'+x+'" cy="'+y+'" r="'+(2*k)+'" fill="var(--faint)"></circle>'+label(x,y,n.toUpperCase(),9,'','var(--faint)',2)}});
   const home_='<rect x="'+(hx-6*k)+'" y="'+(hy-6*k)+'" width="'+(12*k)+'" height="'+(12*k)+'" rx="'+(2.5*k)+'" fill="var(--ink)"></rect>';
   svg.innerHTML=s+cities+home_+pins;
 }
@@ -310,7 +316,7 @@ function draw(){
 function setActive(id,scroll){
   active=id;
   document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.dataset.id===id));
-  draw();
+  svg.querySelectorAll('.pin').forEach(g=>{const on=g.dataset.id===id;g.classList.toggle('on',on);if(on)g.parentNode.appendChild(g)});
   if(scroll){const c=document.querySelector('.card[data-id="'+id+'"]');if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'})}
 }
 
@@ -326,6 +332,7 @@ const ro=new ResizeObserver(()=>draw());ro.observe(svg);
 async function boot(){
   try{const r=await fetch('/api/parks');if(!r.ok)throw 0;P=await r.json()}catch(e){try{P=await (await fetch('parks.json')).json()}catch(e2){$('otext').textContent='Could not load the park list.';return}}
   try{ZIPS=await (await fetch('tx-zips.json')).json()}catch(e){}
+  loadPrefs();
   let L=null;try{const r=await fetch('/api/weekend');if(r.ok)L=await r.json()}catch(e){}
   let n=0;P.forEach(p=>{const x=L&&L.parks&&L.parks[p.id];if(live(x)){p.w=fromLive(x);p.live=1;n++}else p.w=wx(p)});
   const pending=n?P.length-n:0;
