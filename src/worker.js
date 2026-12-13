@@ -121,6 +121,7 @@ async function getParks(env, { build = true, force = false } = {}) {
     } catch (err) {
       federalError = [federalError, `counties: ${err.message}`].filter(Boolean).join('; ');
     }
+    federalCount = list.filter(p => p.type && !['state', 'sna'].includes(p.type) && p.book?.includes('/campgrounds/')).length;
     const record = { built: new Date().toISOString(), list, federalCount, federalError, counties };
     await env.WX.put('parks', JSON.stringify(record));
     return { ...record, rebuilt: true, requests, error: federalError || undefined };
