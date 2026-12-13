@@ -119,7 +119,9 @@ async function getParks(env, { build = true, force = false } = {}) {
   const stored = await env.WX.get('parks', { type: 'json' });
   const age = stored ? Date.now() - Date.parse(stored.built) : Infinity;
   // Weekly, or sooner (every 6 hours) if counties weren't matched last time.
-  const fresh = age < PARKS_MAX_AGE && (stored.counties || age < 6 * 3600e3);
+  // ...and rebuild right away when a new federal export file has been deployed.
+  const sameExport = (stored?.exportCount ?? 0) === (Array.isArray(federalExport) ? federalExport.length : 0);
+  const fresh = age < PARKS_MAX_AGE && (stored.counties || age < 6 * 3600e3) && sameExport;
   if (!force && (fresh || (!build && stored))) return { ...stored, rebuilt: false };
   if (!build) return { list: curated, built: null, rebuilt: false };
   try {
@@ -171,7 +173,7 @@ async function getParks(env, { build = true, force = false } = {}) {
       federalError = [federalError, `counties: ${err.message}`].filter(Boolean).join('; ');
     }
     federalCount = list.filter(p => p.type && !['state', 'sna'].includes(p.type) && p.book?.includes('/campgrounds/')).length;
-    const record = { built: new Date().toISOString(), list, federalCount, federalError, counties, ridbInfo };
+    const record = { built: new Date().toISOString(), list, federalCount, federalError, counties, ridbInfo, exportCount: Array.isArray(federalExport) ? federalExport.length : 0 };
     await env.WX.put('parks', JSON.stringify(record));
     if (env.RIDB_KEY && !useExport) await env.WX.put('ridbSweep', JSON.stringify({ started: record.built, tile: 0, offset: 0, facilities: {} }));
     return { ...record, rebuilt: true, requests, error: federalError || undefined };
