@@ -5,7 +5,7 @@
 
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { countyIndex, countyOf } from '../src/bans.js';
+import { countyIndex, countyOf, nearestCounty } from '../src/bans.js';
 import { COUNTIES_URL } from '../src/bans.js';
 
 // A CSV parser that handles quoted fields with commas, quotes and line breaks.
@@ -51,16 +51,30 @@ export function agencyFor(orgId, orgs) {
   return 'fed';
 }
 
-export function buildFederal(facilities, organizations, index) {
+// Rough Texas outline, used only when the county map can't be reached (the site trims to exact counties later).
+const TX = [[-103.04,36.5],[-100,36.5],[-100,34.56],[-99.2,34.4],[-98.1,34.1],[-97,33.85],[-96,33.85],[-95.2,33.9],[-94.48,33.64],[-94.04,33],[-94.04,31.99],[-93.8,31.2],[-93.55,30.5],[-93.84,29.7],[-94.7,29.35],[-95.1,29.1],[-96,28.6],[-96.8,28.2],[-97.2,27.6],[-97.4,26.8],[-97.15,25.95],[-97.6,25.9],[-98.3,26.1],[-99.1,26.5],[-99.5,27.5],[-100.3,28.2],[-100.9,29.3],[-101.6,29.77],[-102.4,29.8],[-102.7,29.6],[-103.1,29],[-103.6,29.2],[-104.3,29.5],[-104.7,30.1],[-105,30.7],[-105.6,31.1],[-106.2,31.5],[-106.65,32],[-103.06,32]];
+function roughTexas(lon, lat) {
+  let inside = false;
+  for (let i = 0, j = TX.length - 1; i < TX.length; j = i++) {
+    const [xi, yi] = TX[i], [xj, yj] = TX[j];
+    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside || TX.some(([x, y]) => (x - lon) ** 2 + (y - lat) ** 2 < 0.25 ** 2);
+}
+
+// orgEntities: rows of OrgEntities_API_v1.csv (EntityID -> OrgID), the reliable link from a facility to its agency.
+// index: county outlines, or null to use the rough outline.
+export function buildFederal(facilities, organizations, index, orgEntities = []) {
   const orgs = new Map(organizations.map(o => [String(o.OrgID), o]));
+  const owner = new Map(orgEntities.map(e => [String(e.EntityID), String(e.OrgID)]));
   const out = [];
   for (const f of facilities) {
     if (!/^campground$/i.test(f.FacilityTypeDescription || '')) continue;
     if (/^false$/i.test(f.Enabled || '')) continue;
     const lat = +f.FacilityLatitude, lon = +f.FacilityLongitude;
     if (!(lat > 25.5 && lat < 37 && lon > -107 && lon < -93)) continue;   // quick box first
-    const county = countyOf(index, lon, lat);
-    if (!county) continue;                                                // Texas only
+    const county = index ? (countyOf(index, lon, lat) || nearestCounty(index, lon, lat)) : null;
+    if (index ? !county : !roughTexas(lon, lat)) continue;               // Texas only
     out.push({
       FacilityID: String(f.FacilityID),
       FacilityName: f.FacilityName,
@@ -68,7 +82,7 @@ export function buildFederal(facilities, organizations, index) {
       FacilityLatitude: +lat.toFixed(5),
       FacilityLongitude: +lon.toFixed(5),
       Reservable: /^true$/i.test(f.Reservable || ''),
-      agency: agencyFor(f.ParentOrgID, orgs),
+      agency: agencyFor(owner.get(String(f.FacilityID)) || f.ParentOrgID, orgs),
       county
     });
   }
@@ -81,11 +95,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const find = re => { const f = files.find(n => re.test(n.split('/').pop())); if (!f) throw new Error(`No file matching ${re} in ${dir}: ${files.join(', ')}`); return join(dir, f); };
   const facilities = parseCsv(readFileSync(find(/^Facilities.*\.csv$/i), 'utf8'));
   const organizations = parseCsv(readFileSync(find(/^Organizations.*\.csv$/i), 'utf8'));
-  const res = await fetch(COUNTIES_URL, { headers: { 'User-Agent': '(weekend-finder, https://github.com/bpresley321/weekend-finder)' } });
-  if (!res.ok) throw new Error(`${res.status} from the county map`);
-  const index = countyIndex((await res.json()).features);
-  if (index.length < 200) throw new Error(`only ${index.length} counties in the county map`);
-  const list = buildFederal(facilities, organizations, index);
+  const orgEntities = parseCsv(readFileSync(find(/^OrgEntities.*\.csv$/i), 'utf8'));
+  let index = null;
+  try {
+    const res = await fetch(COUNTIES_URL, { headers: { 'User-Agent': '(weekend-finder, https://github.com/bpresley321/weekend-finder)' } });
+    if (!res.ok) throw new Error(`${res.status} from the county map`);
+    index = countyIndex((await res.json()).features);
+    if (index.length < 200) throw new Error(`only ${index.length} counties in the county map`);
+  } catch (err) {
+    console.warn(`County map unavailable (${err.message}); using the rough Texas outline. The site matches exact counties.`);
+    index = null;
+  }
+  const list = buildFederal(facilities, organizations, index, orgEntities);
   if (list.length < 50) throw new Error(`only ${list.length} Texas campgrounds found; not saving`);
   writeFileSync('public/federal-campgrounds.json', '[\n' + list.map(x => JSON.stringify(x)).join(',\n') + '\n]\n');
   const by = list.reduce((a, x) => ({ ...a, [x.agency]: (a[x.agency] || 0) + 1 }), {});

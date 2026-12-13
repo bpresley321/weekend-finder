@@ -140,7 +140,8 @@ export function ridbParks(facilities, curated) {
     const lat = +f.FacilityLatitude, lon = +f.FacilityLongitude;
     if (!/campground/i.test(f.FacilityTypeDescription || '')) continue;
     // Recreation.gov files reservable picnic shelters and day-use areas as campgrounds too.
-    if (/pavilion|shelter|day use|day-use|picnic|boat ramp|marina/i.test(f.FacilityName || '')) continue;
+    const nm = f.FacilityName || '';
+    if (/pavilion|shelter|day use|day-use|picnic|boat ramp|marina/i.test(nm) && !/camp/i.test(nm)) continue;
     if (seen.has(String(f.FacilityID))) continue;
     seen.add(String(f.FacilityID));
     if (!(lat > 25.8 && lat < 36.6 && lon > -106.7 && lon < -93.5)) continue;
