@@ -2,6 +2,7 @@
 
 ## Hosting
 - This project is hosted on **Cloudflare** (Workers + Workers KV), not Vercel.
+- Live address: https://weekend-finder.benpresley.workers.dev/ (status: /api/status, review table: /admin/parks.html)
 - Deploys happen automatically when `main` is pushed to GitHub (bpresley321/weekend-finder), through Cloudflare Workers Builds.
 - The owner's other projects may be on Vercel. Don't mix up their settings or move this project between hosts without asking.
 

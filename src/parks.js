@@ -19,6 +19,9 @@ const POP = {
   'village creek': 2, 'sea rim': 2, 'sheldon lake': 2, 'goliad': 2, 'fort richardson': 2
 };
 
+// Region fixes where the location rule guesses wrong.
+const REGION = { 'san angelo': 'pp' };
+
 // "Lake Somerville - Birch Creek Unit" -> "lake somerville"; "Colorado Bend State Park" -> "colorado bend"
 export function baseKey(name) {
   return name.toLowerCase()
@@ -77,7 +80,7 @@ export function buildParkList(features, curated) {
       id: slug(raw.replace(/ Un$/, ' Unit')),
       name: displayName(raw),
       lon: +lon.toFixed(4), lat: +lat.toFixed(4),
-      r: c?.r || regionFor(lon, lat),
+      r: c?.r || REGION[key] || regionFor(lon, lat),
       corps: false,
       sna: SNA.has(key),
       pop: c?.pop ?? POP[key] ?? 3,
