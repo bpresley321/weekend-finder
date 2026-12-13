@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekend Finder prototype</title>
+<meta name="claude:search" content="A working prototype of a Texas camping planner that ranks state parks and Army Corps campgrounds for the coming weekend by weather, open sites and how lesser-known they are. Enter a home zip code, drive time and camper type to get a ranked list beside a map with highways. Light limestone look with layered Texas ridgelines. Similar to a campsite finder or trip planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F2EC,#151A17);--ink:light-dark(#1F2A24,#ECE8DE);--muted:light-dark(#5E5D52,#B3AE9F);--card:light-dark(#FFFFFF,#1F2622);--line:light-dark(#E2DDD1,#33403A);--field:light-dark(#BDB6A5,#4A5550);--pine:light-dark(#1F3B2D,#A9CDB4);--btn:light-dark(#1F3B2D,#3E6B52);--land:light-dark(#F7F5EF,#222A26);--out:light-dark(#E4E0D3,#181E1B);--road:light-dark(#A39C88,#6E6A5E);--river:light-dark(#9CC3C7,#3F6E73);--band:light-dark(#E9E4D8,#1E2622);--accent:#D9603B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bitter,Georgia,serif;color:var(--pine);margin:0}
+a{color:var(--pine)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2E7D86;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-family:Bitter,serif;font-weight:800;font-size:21px;color:var(--pine)}
+.brand small{font:600 12px Inter,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+nav{display:flex;align-items:center;gap:22px;font-size:14px;font-weight:500}
+nav a{text-decoration:none}
+nav .in{height:40px;padding:0 18px;border-radius:20px;border:1.5px solid var(--pine);display:flex;align-items:center;font-weight:600}
+nav .in{white-space:nowrap}
+.brand{white-space:nowrap}
+@media(max-width:640px){nav .hide,.brand small{display:none}}
+</style>
+<div class="wrap">
+<header>
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 22 10 12l5 6 5-8 10 12Z" fill="currentColor"></path><rect x="2" y="24" width="28" height="3" rx="1.5" fill="#2E7D86"></rect><circle cx="24" cy="7" r="3" fill="#D9603B"></circle></svg>Weekend Finder <small>Texas</small></div>
+  <nav><a class="hide" href="#how">How it works</a><a class="hide" href="#pass">Season pass</a><a class="in" href="#signin">Sign in</a></nav>
+</header>
+</div>
+
+<style>
+.hero{padding-top:28px}
+.eyebrow{font-size:13px;font-weight:700;color:#B5533C;letter-spacing:.06em}
+.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:10px 0 12px;max-width:780px}
+.hero p{margin:0;color:var(--muted);font-size:17px;max-width:640px}
+form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-size:12px;font-weight:600;color:var(--muted)}
+.f input,.f select{height:48px;padding:0 14px;border-radius:10px;border:1.5px solid var(--field);background:var(--card);font-size:16px}
+.f input{width:130px}
+.go{height:48px;padding:0 24px;border-radius:10px;border:0;background:var(--btn);color:#fff;font-weight:600;cursor:pointer}
+.checks{display:flex;gap:18px;align-items:center;height:48px;font-size:15px}
+.checks label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:#2E7D86}
+.note{font-size:13px;color:#B5533C;min-height:20px;margin-top:8px}
+</style>
+<section class="hero wrap">
+  <div class="eyebrow">From the Piney Woods to the desert peaks</div>
+  <h1>Find this weekend's best camping near you.</h1>
+  <p>Texas parks ranked by weather, open sites, and how few people know about them.</p>
+  <form class="q" id="q">
+    <div class="f"><label for="zip">Home zip code</label><input id="zip" inputmode="numeric" maxlength="5" value="78701"></div>
+    <div class="f"><label for="hrs">Drive time</label><select id="hrs"><option value="1">Up to 1 hour</option><option value="1.5">Up to 1.5 hours</option><option value="2">Up to 2 hours</option><option value="2.5" selected>Up to 2.5 hours</option><option value="3">Up to 3 hours</option><option value="4">Up to 4 hours</option></select></div>
+    <div class="f"><label for="dates">Dates</label><select id="dates"><option>Fri Dec 18 – Sun Dec 20</option></select></div>
+    <div class="f"><label for="camper">Camper type</label><select id="camper"><option value="all" selected>All campers</option><option value="tent">Tent</option><option value="rv">RV or cabin</option></select></div>
+    <button class="go" type="submit">Find parks</button>
+    <div class="checks"><label><input type="checkbox" id="ban">No burn ban</label><label><input type="checkbox" id="dark">Dark skies</label></div>
+  </form>
+  <div class="note" id="note" role="status"></div>
+</section>
+
+<svg viewBox="0 0 1280 120" preserveAspectRatio="none" style="display:block;width:100%;height:110px" aria-hidden="true">
+  <path d="M0 50 L120 24 L210 42 L330 6 L430 38 L560 16 L700 42 L820 10 L950 34 L1080 14 L1180 32 L1280 22 V120 H0Z" fill="#D8A657"></path>
+  <path d="M0 70 L150 48 L260 64 L400 40 L520 62 L660 46 L800 66 L940 44 L1060 64 L1200 50 L1280 56 V120 H0Z" fill="#B5533C"></path>
+  <path d="M0 88 C160 70 280 82 420 72 S700 86 860 76 S1120 68 1280 80 V120 H0Z" fill="#8FA36B"></path>
+  <path d="M0 104 C200 92 360 102 540 96 S860 106 1040 98 S1200 94 1280 100 V120 H0Z" fill="#2F5D3A"></path>
+  <path d="M0 116 C240 110 480 118 720 113 S1080 112 1280 115 V120 H0Z" fill="#2E7D86"></path>
+</svg>
+
+<style>
+.outlook{position:relative;margin-top:-30px;background:var(--card);border-radius:12px;box-shadow:0 6px 20px rgba(31,59,45,.18);padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.pill{padding:4px 12px;border-radius:12px;font-size:13px;font-weight:700;color:#fff;background:#1F3B2D}
+</style>
+<div class="wrap"><div class="outlook" id="outlook"><span class="pill" id="olabel">…</span><span id="otext">Working out this weekend's outlook…</span></div></div>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:24px;padding-top:24px;align-items:start}
+.rhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.rhead h2{font-size:22px}
+.rhead span{font-size:13px;color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:12px}
+.card{display:flex;gap:16px;padding:16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);transition:border-color .15s,box-shadow .15s}
+.card.on{border-color:#2E7D86;box-shadow:0 0 0 3px rgba(46,125,134,.18)}
+.sc{width:58px;height:58px;flex:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 24px/1 Bitter,serif}
+.sc small{font:600 9px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;margin-top:3px}
+.body{flex:1;display:flex;flex-direction:column;gap:5px}
+.t{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.t h3{font:700 17px Inter,sans-serif;color:var(--ink)}
+.t button{all:unset;cursor:pointer}
+.tag{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;text-transform:uppercase}
+.op{padding:1px 7px;border-radius:6px;border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted)}
+.w{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
+.w b{color:var(--pine);font-weight:600}
+.b{display:flex;flex-wrap:wrap;gap:6px}
+.b span{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600;background:light-dark(#EEF0E4,#2A3530);color:light-dark(#3E4A23,#C9D8B4)}
+.book{align-self:center;flex:none;height:44px;padding:0 18px;border-radius:22px;background:var(--accent);color:#fff;font-size:14px;font-weight:600;text-decoration:none;display:flex;align-items:center}
+.book.watch{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.empty{padding:20px;border-radius:14px;background:var(--card);border:1.5px dashed var(--line);color:var(--muted)}
+.mapbox{position:sticky;top:16px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--out)}
+#map{display:block;width:100%;height:540px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px;font-size:12px;color:var(--muted);background:var(--card);border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px;vertical-align:-1px}
+.pin{cursor:pointer}
+#map text{font-family:Inter,sans-serif;font-weight:600;paint-order:stroke;stroke:var(--land);stroke-linejoin:round}
+.pin text{fill:var(--ink)}
+.pin.on circle.d{stroke:#2E7D86;stroke-width:3}
+.pin.on text{font-weight:800}
+.ring{fill:none;stroke:#2E7D86;stroke-opacity:.45;opacity:0}
+.pin.on .ring{opacity:1}
+@media(max-width:860px){.res{grid-template-columns:minmax(0,1fr)}.mapbox{position:relative;top:0;order:-1}#map{height:320px}}
+@media(max-width:520px){.card{flex-wrap:wrap}.book{margin-left:74px}}
+</style>
+<main class="wrap res">
+  <section aria-label="Ranked parks">
+    <div class="rhead"><h2 id="count">Parks</h2><span>Best match first</span></div>
+    <div class="list" id="list"></div>
+  </section>
+  <aside class="mapbox" aria-label="Map of parks">
+    <svg id="map" role="img" aria-label="Map of Texas parks within your drive time, with interstates and US highways"></svg>
+    <div class="legend"><span><i style="background:#1F3B2D"></i>Great 85+</span><span><i style="background:#4F7A5B"></i>Good 70–84</span><span><i style="background:#D8A657"></i>Fair 55–69</span><span><i style="background:#B5533C"></i>Low</span><span><i style="background:#B7B3A6"></i>Full</span><span><i style="background:var(--road);border-radius:1px;height:3px;width:14px"></i>Highways</span></div>
+  </aside>
+</main>
+
+<style>
+.sample{font-size:12px;color:var(--muted);margin-top:14px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:40px}
+.how div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.how h3{font-size:18px;margin-bottom:6px}
+.how p{margin:0;font-size:15px;color:var(--muted)}
+.sub{margin:32px 0 40px;background:var(--band);border-radius:16px;padding:22px 26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.sub h2{font-size:21px}
+.sub p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.sub form{display:flex;flex-wrap:wrap;gap:10px}
+.sub input{height:46px;width:min(260px,100%);padding:0 14px;border-radius:10px;border:1.5px solid var(--field);background:var(--card);font-size:16px}
+.sub button{height:46px;padding:0 20px;border-radius:10px;border:0;background:#2E7D86;color:#fff;font-weight:600;cursor:pointer}
+#subnote{flex-basis:100%;font-size:13px;color:var(--muted);margin:0}
+</style>
+<div class="wrap">
+  <p class="sample" id="srcnote">Prototype: about 50 parks loaded so far, not the full list; forecasts are a sample snapshot for Dec 18–20; open sites, burn bans and drive times are sample or estimated. Booking links go to the official Texas State Parks or Recreation.gov sites.</p>
+  <section class="how" id="how">
+    <div><h3>Weather, piece by piece</h3><p>Rain, overnight lows with wind chill, wind, daytime comfort and clear skies each get their own score, weighted for your camper type.</p></div>
+    <div><h3>Open sites count</h3><p>A great forecast at a full park doesn't help. Parks with room to book rank higher.</p></div>
+    <div><h3>Lesser-known parks first</h3><p>Quieter parks get a boost, so you find places beyond the usual favorites.</p></div>
+  </section>
+  <section class="sub" id="pass">
+    <div><h2>Weekend picks, every Wednesday</h2><p>The best camping bets for the weekend ahead, plus one park you've never heard of. Free.</p></div>
+    <form id="subf"><label for="email" style="position:absolute;width:1px;height:1px;overflow:hidden">Email</label><input id="email" type="email" placeholder="you@email.com" required><button type="submit">Get the picks</button><p id="subnote" role="status"></p></form>
+  </section>
+</div>
+
+<script>
+{
+const R={hc:{n:'Hill Country',c:'#8FA36B',f:'#17200C'},pl:{n:'Prairies & Lakes',c:'#D8A657',f:'#3A2A00'},pw:{n:'Piney Woods',c:'#2F5D3A',f:'#FFFFFF'},gc:{n:'Gulf Coast',c:'#2E7D86',f:'#FFFFFF'},st:{n:'South Texas',c:'#B5533C',f:'#FFFFFF'}};
+let P=[];
+
+const HOMES={'78701':['Austin',-97.74,30.27],'78205':['San Antonio',-98.49,29.42],'77002':['Houston',-95.37,29.76],'75201':['Dallas',-96.80,32.78],'76102':['Fort Worth',-97.33,32.75],'76701':['Waco',-97.15,31.55],'78401':['Corpus Christi',-97.40,27.80],'75701':['Tyler',-95.30,32.35],'77801':['Bryan',-96.37,30.67]};
+
+// Sample forecast snapshot by region: highs Fri/Sat/Sun, lows Fri/Sat nights, rain chance by day, overnight rain, gusts, cloud cover
+const BASE={hc:{hi:[56,57,60],lo:[37,36],rain:[15,0,5],ovr:10,gust:24,cloud:20},pl:{hi:[55,56,58],lo:[38,37],rain:[20,5,5],ovr:15,gust:26,cloud:30},pw:{hi:[56,55,57],lo:[37,39],rain:[30,10,10],ovr:30,gust:16,cloud:55},gc:{hi:[63,58,60],lo:[55,54],rain:[25,10,10],ovr:20,gust:17,cloud:60},st:{hi:[64,62,65],lo:[45,44],rain:[10,5,0],ovr:5,gust:18,cloud:25}};
+const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+const wx=p=>{const b=BASE[p.r],h=hash(p.id),j=(k,s)=>((h>>>k)%(2*s+1))-s,la=Math.round((p.lat-30.3)*3);
+  return {hi:b.hi.map((v,i)=>v-la+j(i+1,2)),lo:b.lo.map((v,i)=>v-la+j(i+4,2)),rain:Math.max(0,Math.max(...b.rain)+j(7,5)),ovr:Math.max(0,b.ovr+j(9,5)),gust:Math.max(6,b.gust+j(11,4)),cloud:Math.min(100,Math.max(0,b.cloud+j(13,10)))}};
+const live=L=>L&&L.lo&&L.lo.every(v=>v!=null)&&L.hi&&L.hi.some(v=>v!=null);
+const fromLive=L=>{const h=L.hi.filter(v=>v!=null);return {hi:L.hi.map(v=>v??Math.max(...h)),lo:L.lo,rain:L.rain??0,ovr:L.ovr??0,gust:L.gust??L.wind??10,wind:L.wind,cloud:L.cloud??30}};
+
+const cl=v=>Math.max(0,Math.min(100,v));
+const sLow=t=>{let s;if(t>=45&&t<=70)s=100-Math.abs(t-57)*.8;else if(t<45){s=90.4-(45-t)*3.5;if(t<32)s-=(32-t)*3}else s=89.6-(t-70)*4;return cl(s)};
+const sDay=h=>cl(h>88?80.8-(h-88)*3:100-Math.abs(h-72)*1.2);
+const WT={tent:{rain:.35,low:.25,wind:.15,day:.15,sky:.10},rv:{rain:.20,low:.10,wind:.20,day:.30,sky:.20}};
+WT.all=Object.fromEntries(Object.keys(WT.tent).map(k=>[k,(WT.tent[k]+WT.rv[k])/2]));
+const chill=(t,v)=>t<=50&&v>3?Math.round(35.74+.6215*t-35.75*v**.16+.4275*t*v**.16):t;
+const weather=(w,type)=>{const lo0=Math.min(...w.lo),fl=chill(lo0,w.wind??w.gust*.6),lo=type==='rv'?lo0:type==='tent'?fl:(lo0+fl)/2,hi=w.hi.reduce((a,b)=>a+b,0)/3,maxHi=Math.max(...w.hi);
+  const s={rain:cl(100-w.rain*1.4-w.ovr*.4),low:sLow(lo),wind:cl(100-Math.max(0,w.gust-10)*2.5),day:sDay(hi),sky:cl(100-w.cloud*.6)};
+  let t=Object.keys(s).reduce((a,k)=>a+s[k]*WT[type][k],0);
+  if(maxHi>=95&&lo>72)t-=15;
+  if(w.gust>=40)t=Math.min(t,40);
+  return t};
+const avail=n=>n<=0?0:n<=2?40:n<=5?70:n<=10?90:100;
+const miles=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((d-b)*r/2)**2+Math.cos(b*r)*Math.cos(d*r)*Math.sin((c-a)*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
+const fmtH=h=>{const m=Math.max(5,Math.round(h*60/5)*5);return m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')};
+const tier=(s,full)=>full?{n:'Full',bg:'#B7B3A6',fg:'#2E322F'}:s>=85?{n:'Great',bg:'#1F3B2D',fg:'#FFFFFF'}:s>=70?{n:'Good',bg:'#4F7A5B',fg:'#FFFFFF'}:s>=55?{n:'Fair',bg:'#D8A657',fg:'#3A2A00'}:{n:'Low',bg:'#B5533C',fg:'#FFFFFF'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const $=id=>document.getElementById(id);
+let home=HOMES['78701'],rows=[],active=null;
+
+function run(){
+  const z=$('zip').value.trim();
+  if(HOMES[z]){home=HOMES[z];$('note').textContent=''}
+  else $('note').textContent='This prototype knows a few zip codes: '+Object.entries(HOMES).map(([k,v])=>k+' ('+v[0]+')').join(', ')+'. Showing '+home[0]+'.';
+  const hrs=+$('hrs').value,type=$('camper').value,noBan=$('ban').checked,dark=$('dark').checked;
+  rows=P.map(p=>{const d=miles(home[1],home[2],p.lon,p.lat),h=d*1.25/55,ws=weather(p.w,type),av=avail(p.sites),lk=(5-p.pop)/4*100;
+    let s=.45*ws+.35*av+.20*lk;return {...p,h,ws,score:Math.round(s),full:p.sites===0}})
+   .filter(p=>p.h<=hrs&&(!noBan||!p.ban)&&(!dark||p.dark))
+   .sort((a,b)=>(a.full-b.full)||(b.score-a.score)||(b.sites-a.sites));
+  badges();list();outlook(type);draw();
+}
+
+function badges(){
+  const open=rows.filter(p=>!p.full);rows.forEach(p=>p.bd=[]);
+  if(!open.length)return;
+  const pick=(f,label)=>{const best=open.reduce((a,b)=>f(b)>f(a)?b:a);best.bd.push(label)};
+  if(open.length>2){pick(p=>-p.w.rain-p.w.ovr,'Driest nearby');pick(p=>Math.min(...p.w.lo),'Warmest night nearby');pick(p=>-p.w.gust,'Calmest winds');pick(p=>-p.h,'Closest pick')}
+  rows.forEach(p=>{if(p.dark)p.bd.unshift('Dark Sky Park');if(p.pop<=2&&!p.full)p.bd.unshift('Hidden gem');if(p.sites>0&&p.sites<=3)p.bd.push('Only '+p.sites+' left');if(p.ban)p.bd.push('Burn ban');});
+}
+
+function list(){
+  $('count').textContent=rows.length+' park'+(rows.length===1?'':'s')+' within '+$('hrs').selectedOptions[0].text.replace('Up to ','');
+  if(!rows.length){$('list').innerHTML='<div class="empty">No parks match. Try a longer drive time or clear a filter.</div>';return}
+  $('list').innerHTML=rows.map(p=>{const t=tier(p.score,p.full),rg=R[p.r],lo=Math.min(...p.w.lo);
+    return '<article class="card" data-id="'+p.id+'"><div class="sc" style="background:'+t.bg+';color:'+t.fg+'">'+(p.full?'–':p.score)+'<small>Score</small></div>'
+    +'<div class="body"><div class="t"><h3><button type="button" data-pick="'+p.id+'">'+esc(p.name)+'</button></h3>'
+    +'<span class="tag" style="background:'+rg.c+';color:'+rg.f+'">'+rg.n+'</span><span class="op">'+(p.corps?'Army COE campground':/Natural Area/.test(p.name)?'State Natural Area':'Texas State Park')+'</span></div>'
+    +'<div class="w"><b>'+tier(p.ws,false).n+' weather</b><span>'+fmtH(p.h)+'</span><span>Rain '+p.w.rain+'%</span><span>Low '+lo+'° (feels '+chill(lo,p.w.wind??p.w.gust*.6)+'°)</span><span>Wind '+p.w.gust+' mph</span><b>'+(p.full?'Full':p.sites+' sites open')+'</b></div>'
+    +'<div class="b">'+p.bd.slice(0,3).map(x=>'<span>'+esc(x)+'</span>').join('')+'<span style="background:transparent;color:var(--muted);padding:2px 0">'+esc(p.hi)+'</span></div></div>'
+    +'<a class="book'+(p.full?' watch':'')+'" href="'+(p.corps?'https://www.recreation.gov/':'https://texasstateparks.reserveamerica.com/')+'">'+(p.full?'Check':'Book')+'</a></article>'}).join('');
+}
+
+function outlook(type){
+  const open=rows.filter(p=>!p.full).slice(0,5);
+  if(!open.length){$('olabel').textContent='No picks';$('olabel').style.background='#B7B3A6';$('otext').textContent='Nothing open within your drive time. Try widening it.';return}
+  const avg=open.reduce((a,p)=>a+p.ws,0)/open.length,t=tier(avg,false),rain=Math.max(...open.map(p=>p.w.rain)),los=open.map(p=>Math.min(...p.w.lo)),gust=Math.max(...open.map(p=>p.w.gust));
+  const lo=Math.min(...los),hi=Math.max(...los);
+  $('olabel').textContent=t.n+' weekend';$('olabel').style.background=t.bg;$('olabel').style.color=t.fg;
+  const parts=[rain<20?'Mostly dry Friday through Sunday near '+home[0]+'.':'Showers possible near '+home[0]+', mainly Friday.',
+    'Lows '+(lo===hi?lo:lo+'–'+hi)+'°F'+(lo<40&&type!=='rv'?', so pack a warm bag.':'.'),gust>=25?'Gusty at times, up to '+gust+' mph.':''];
+  $('otext').textContent=parts.filter(Boolean).join(' ');
+}
+
+// Map
+const X=lon=>(lon+106.65)*42.59,Y=lat=>(36.5-lat)*49.72;
+const TX=[[-103.04,36.5],[-100,36.5],[-100,34.56],[-99.2,34.4],[-98.1,34.1],[-97,33.85],[-96,33.85],[-95.2,33.9],[-94.48,33.64],[-94.04,33],[-94.04,31.99],[-93.8,31.2],[-93.55,30.5],[-93.84,29.7],[-94.7,29.35],[-95.1,29.1],[-96,28.6],[-96.8,28.2],[-97.2,27.6],[-97.4,26.8],[-97.15,25.95],[-97.6,25.9],[-98.3,26.1],[-99.1,26.5],[-99.5,27.5],[-100.3,28.2],[-100.9,29.3],[-101.6,29.77],[-102.4,29.8],[-102.7,29.6],[-103.1,29],[-103.6,29.2],[-104.3,29.5],[-104.7,30.1],[-105,30.7],[-105.6,31.1],[-106.2,31.5],[-106.65,32],[-103.06,32]];
+const ROADS=[
+['I-35',1,[[-99.5,27.53],[-98.9,28.45],[-98.49,29.42],[-97.94,29.88],[-97.74,30.27],[-97.68,30.65],[-97.36,31.1],[-97.15,31.55],[-97.13,32.01],[-97.08,32.4],[-96.8,32.78],[-97.0,33.05],[-97.13,33.21],[-97.13,33.63],[-97.15,33.85]]],
+['I-35W',1,[[-97.13,32.01],[-97.33,32.4],[-97.33,32.75],[-97.25,33.05],[-97.13,33.21]]],
+['I-10',1,[[-104.83,31.04],[-102.88,30.89],[-101.2,30.71],[-99.77,30.49],[-99.14,30.05],[-98.49,29.42],[-97.96,29.57],[-97.17,29.68],[-96.54,29.71],[-95.37,29.76],[-94.7,29.9],[-94.1,30.08],[-93.74,30.09]]],
+['I-45',1,[[-94.8,29.3],[-95.37,29.76],[-95.46,30.33],[-95.55,30.72],[-95.9,31.25],[-96.47,32.1],[-96.8,32.78]]],
+['I-20',1,[[-102.08,32.0],[-100.9,32.3],[-99.73,32.45],[-98.6,32.4],[-97.8,32.76],[-97.33,32.75],[-96.8,32.72],[-96.2,32.6],[-95.3,32.45],[-94.74,32.5],[-94.04,32.47]]],
+['I-37',1,[[-98.49,29.42],[-98.2,28.95],[-97.75,28.3],[-97.4,27.8]]],
+['US 290',0,[[-99.77,30.49],[-98.87,30.27],[-98.41,30.28],[-97.74,30.27],[-97.3,30.3],[-96.4,30.17],[-95.37,29.76]]],
+['US 281',0,[[-98.49,29.42],[-98.41,30.28],[-98.23,30.75],[-98.18,31.06],[-98.2,32.2]]],
+['US 59',0,[[-97.4,27.8],[-97.0,28.8],[-96.3,29.3],[-95.37,29.76],[-95.0,30.4],[-94.73,31.34],[-94.4,32.5],[-94.05,33.43]]],
+['US 183',0,[[-97.74,30.27],[-97.85,30.65],[-98.0,31.1],[-98.23,31.5]]]];
+const CITIES=[['Dallas',-96.8,32.78],['Fort Worth',-97.33,32.75],['Austin',-97.74,30.27],['San Antonio',-98.49,29.42],['Houston',-95.37,29.76],['Waco',-97.15,31.55],['Corpus Christi',-97.4,27.8],['Tyler',-95.3,32.35],['Bryan',-96.37,30.67],['Kerrville',-99.14,30.05],['Beaumont',-94.1,30.08]];
+const NS='http://www.w3.org/2000/svg';
+const svg=$('map');
+
+function draw(){
+  const W=svg.clientWidth||460,H=svg.clientHeight||540;
+  const hx=X(home[1]),hy=Y(home[2]),rad=+$('hrs').value*44*0.72;
+  let half=Math.max(rad*1.12,30),vw,vh;
+  if(W/H>1){vh=half*2;vw=vh*W/H}else{vw=half*2;vh=vw*H/W}
+  const vx=hx-vw/2,vy=hy-vh/2,k=vw/W;
+  svg.setAttribute('viewBox',vx+' '+vy+' '+vw+' '+vh);
+  const pt=a=>a.map(([lo,la])=>X(lo).toFixed(1)+','+Y(la).toFixed(1)).join(' ');
+  let s='<rect x="'+vx+'" y="'+vy+'" width="'+vw+'" height="'+vh+'" fill="var(--out)"></rect>';
+  s+='<polygon points="'+pt(TX)+'" fill="var(--land)" stroke="var(--road)" stroke-width="'+(1*k)+'"></polygon>';
+  s+='<circle cx="'+hx+'" cy="'+hy+'" r="'+rad+'" fill="#2E7D86" fill-opacity=".07" stroke="#2E7D86" stroke-opacity=".5" stroke-width="'+(1.2*k)+'" stroke-dasharray="'+(5*k)+' '+(4*k)+'"></circle>';
+  ROADS.forEach(([n,i,a])=>{s+='<polyline points="'+pt(a)+'" fill="none" stroke="var(--road)" stroke-width="'+((i?2.4:1.4)*k)+'" stroke-linejoin="round" stroke-linecap="round"'+(i?'':' stroke-dasharray="'+(6*k)+' '+(3*k)+'"')+'></polyline>'});
+  const placed=[],fits=r=>r.x>vx&&r.y>vy&&r.x+r.w<vx+vw&&r.y+r.h<vy+vh&&!placed.some(q=>r.x<q.x+q.w&&r.x+r.w>q.x&&r.y<q.y+q.h&&r.y+r.h>q.y);
+  const label=(x,y,txt,px,cls,fill,dot)=>{const w=txt.length*px*.6*k+6*k,h=px*1.3*k,g=dot*k+3*k;
+    const opts=[[x+g,y-h/2,'start'],[x-g-w,y-h/2,'end'],[x-w/2,y-g-h,'middle'],[x-w/2,y+g,'middle']];
+    for(const [rx,ry,a] of opts){const r={x:rx,y:ry,w,h};if(fits(r)){placed.push(r);const tx=a==='start'?rx+3*k:a==='end'?rx+w-3*k:rx+w/2;
+      return '<text x="'+tx+'" y="'+(ry+h*.78)+'" text-anchor="'+a+'" font-size="'+(px*k)+'" stroke-width="'+(3*k)+'"'+(cls?' class="'+cls+'"':'')+(fill?' fill="'+fill+'"':'')+'>'+esc(txt)+'</text>'}}
+    return ''};
+  placed.push({x:hx-9*k,y:hy-9*k,w:18*k,h:18*k});
+  // road labels at a midpoint inside view
+  ROADS.forEach(([n,i,a])=>{const m=a[Math.floor(a.length/2)],x=X(m[0]),y=Y(m[1]);if(x>vx&&x<vx+vw&&y>vy&&y<vy+vh){const w=n.length*6.2*k+8*k,h=14*k;const r={x:x-w/2,y:y-h/2,w,h};if(fits(r)){placed.push(r);s+='<rect x="'+r.x+'" y="'+r.y+'" width="'+w+'" height="'+h+'" rx="'+(3*k)+'" fill="'+(i?'#2F5D3A':'var(--card)')+'" stroke="var(--road)" stroke-width="'+(.8*k)+'"></rect><text x="'+x+'" y="'+(y+4*k)+'" text-anchor="middle" font-size="'+(10*k)+'" font-weight="700" stroke-width="0" fill="'+(i?'#FFFFFF':'var(--ink)')+'">'+n+'</text>'}}});
+  // pins: active and top ranked first so they keep labels
+  const order=[...rows].sort((a,b)=>(b.id===active)-(a.id===active)||(a.full-b.full)||(b.score-a.score));
+  let pins='';
+  order.forEach((p,i)=>{const x=X(p.lon),y=Y(p.lat),t=tier(p.score,p.full),on=p.id===active,r=(on?8:i<3?6.5:5)*k;
+    placed.push({x:x-r,y:y-r,w:2*r,h:2*r});
+    const short=p.name.replace(/ State (Park|Natural Area)/,'').replace(/ Park,.*/,'').replace(/,.*/,'');
+    const txt=short+(p.full?' · Full':' '+p.score);
+    pins+='<g class="pin'+(on?' on':'')+'" data-id="'+p.id+'" tabindex="0" role="button" aria-label="'+esc(p.name+', '+(p.full?'full':'score '+p.score))+'"><circle class="ring" cx="'+x+'" cy="'+y+'" r="'+(r+5*k)+'" stroke-width="'+(4*k)+'"></circle><circle class="d" cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+t.bg+'" stroke="#FFFFFF" stroke-width="'+(2*k)+'"></circle>'
+      +label(x,y,txt,i<3||on?12:11,'',null,r/k)+'</g>'});
+  // cities after pins so pins win space
+  let cities='';
+  CITIES.forEach(([n,lo,la])=>{const x=X(lo),y=Y(la);if(x>vx&&x<vx+vw&&y>vy&&y<vy+vh){cities+='<circle cx="'+x+'" cy="'+y+'" r="'+(2.2*k)+'" fill="var(--muted)"></circle>'+label(x,y,n.toUpperCase(),9.5,'','var(--muted)',2.2)}});
+  const home_='<rect x="'+(hx-6*k)+'" y="'+(hy-6*k)+'" width="'+(12*k)+'" height="'+(12*k)+'" rx="'+(2.5*k)+'" fill="var(--ink)"></rect>';
+  svg.innerHTML=s+cities+home_+pins;
+}
+
+function setActive(id,scroll){
+  active=id;
+  document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.dataset.id===id));
+  draw();
+  if(scroll){const c=document.querySelector('.card[data-id="'+id+'"]');if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'})}
+}
+
+$('q').addEventListener('submit',e=>{e.preventDefault();run()});
+['hrs','camper','ban','dark','dates'].forEach(i=>$(i).addEventListener('change',run));
+$('list').addEventListener('mouseover',e=>{const c=e.target.closest('.card');if(c&&c.dataset.id!==active)setActive(c.dataset.id)});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)setActive(b.dataset.pick)});
+svg.addEventListener('click',e=>{const g=e.target.closest('.pin');if(g)setActive(g.dataset.id,true)});
+svg.addEventListener('mouseover',e=>{const g=e.target.closest('.pin');if(g&&g.dataset.id!==active)setActive(g.dataset.id,false)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setActive(g.dataset.id,true)}});
+$('subf').addEventListener('submit',e=>{e.preventDefault();$('subnote').textContent='Thanks! Signup isn\'t connected in this prototype, so nothing was sent.'});
+const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+async function boot(){
+  try{P=await (await fetch('parks.json')).json()}catch(e){$('otext').textContent='Could not load the park list.';return}
+  let L=null;try{const r=await fetch('/api/weekend');if(r.ok)L=await r.json()}catch(e){}
+  let n=0;P.forEach(p=>{const x=L&&L.parks&&L.parks[p.id];if(live(x)){p.w=fromLive(x);n++}else p.w=wx(p)});
+  if(L&&n){$('dates').options[0].textContent=L.weekend;
+    const t=new Date(L.updated).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'numeric',minute:'2-digit'});
+    $('srcnote').textContent='Forecasts from the National Weather Service, updated '+t+' ('+n+' of '+P.length+' parks; the rest use sample data until their next refresh). Open sites and burn bans are still sample data; drive times are estimates.'}
+  run();if(rows[0])setActive(rows[0].id);
+}
+boot();
+}
+</script>
+</body>
+</html>
