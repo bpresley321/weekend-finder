@@ -84,10 +84,11 @@ export function buildParkList(features, curated) {
       dark: DARK.has(key),
       sites: c?.sites ?? (h % 13 === 0 ? 0 : 2 + (h % 12)),   // sample until we have real availability
       ban: c?.ban ?? false,                                   // sample until we pull burn bans
-      hi: c?.hi || ''
+      hi: c?.hi || '',
+      curated: !!c
     });
   }
   // Army COE campgrounds aren't in the state layer; keep our curated ones.
-  for (const c of curated) if (c.corps) out.push({ ...c, sna: false });
+  for (const c of curated) if (c.corps) out.push({ ...c, sna: false, curated: true });
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }

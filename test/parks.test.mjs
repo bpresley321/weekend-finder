@@ -47,6 +47,8 @@ test('buildParkList merges the state layer with curated details', () => {
   assert.equal(by['enchanted-rock'].name, 'Enchanted Rock State Natural Area');
   assert.equal(by['enchanted-rock'].dark, true);
   assert.equal(by['palo-duro-canyon'].pop, 5);
+  assert.equal(by['colorado-bend'].curated, true);
+  assert.equal(by['palo-duro-canyon'].curated, false);
   assert.equal(by['palo-duro-canyon'].r, 'pp');
   assert.equal(by['caprock-canyons-trailway'].name, 'Caprock Canyons State Park Trailway');
   assert.ok(list.some(p => p.corps && p.name.startsWith('Cedar Breaks')));  // Army COE parks kept

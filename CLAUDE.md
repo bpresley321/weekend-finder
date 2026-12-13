@@ -10,6 +10,7 @@
 - `src/worker.js` serves the site, `/api/weekend`, `/api/status`, `/api/refresh?key=...`, and runs the scheduled NWS forecast refresh (cron every 15 minutes).
 - `src/weather.js` holds the pure weather math; `src/parks.js` builds the park list. Run `npm test` after changing either.
 - The park list is rebuilt weekly from Texas Parks and Wildlife's public campground layer (KV key `parks`), merged with `public/parks.json` (curated details and Army COE parks). The page loads it from `/api/parks`.
+- `/admin/parks.html` is a behind-the-scenes review table of every park (not linked from the site; robots.txt and a noindex tag keep it out of search). It is not password-protected.
 - Forecast data lives in the KV namespace bound as `WX` (one key: `weekend`).
 
 ## Still sample data
