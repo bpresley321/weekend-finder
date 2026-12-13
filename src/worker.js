@@ -45,12 +45,33 @@ export default {
       return json(result);
     }
 
+    // Look up one Recreation.gov facility with our key, to see why it is or isn't in the list:
+    // /api/facility?key=YOUR_REFRESH_KEY&id=232511
+    if (url.pathname === '/api/facility') {
+      if (!env.REFRESH_KEY || url.searchParams.get('key') !== env.REFRESH_KEY) return json({ error: 'Not allowed' }, 403);
+      if (!env.RIDB_KEY) return json({ error: 'No RIDB_KEY set' }, 400);
+      const id = (url.searchParams.get('id') || '').replace(/\D/g, '');
+      const r = await fetch(`https://ridb.recreation.gov/api/v1/facilities/${id}?full=true`, { headers: { apikey: env.RIDB_KEY, Accept: 'application/json' } });
+      if (!r.ok) return json({ error: `${r.status} from Recreation.gov` }, 502);
+      const f = await r.json();
+      const { list } = await getParks(env, { build: false });
+      return json({
+        name: f.FacilityName, type: f.FacilityTypeDescription, reservable: f.Reservable,
+        lat: f.FacilityLatitude, lon: f.FacilityLongitude,
+        addresses: (f.FACILITYADDRESS || []).map(a => ({ type: a.FacilityAddressType, city: a.City, state: a.AddressStateCode })),
+        organizations: (f.ORGANIZATION || []).map(o => o.OrgName),
+        recAreas: (f.RECAREA || []).map(a => a.RecAreaName),
+        inOurList: list.some(p => p.id === `ridb-${id}` || (p.book || '').endsWith(`/campgrounds/${id}`))
+      });
+    }
+
     if (url.pathname === '/api/status') {
       const data = await env.WX.get('weekend', { type: 'json' });
       const { list: parks, built } = await getParks(env, { build: false });
       return json({
         parkListBuilt: built,
         federalCampgrounds: (await env.WX.get('parks', { type: 'json' }))?.federalCount ?? 0,
+        recreationGov: (await env.WX.get('parks', { type: 'json' }))?.ridbInfo ?? null,
         parksWithCounty: parks.filter(p => p.county).length,
         availabilityChecked: Object.keys(data?.avail || {}).length,
         burnBans: data?.bans ? { asOf: data.bans.asOf, counties: data.bans.counties.length, checked: data.bans.fetched } : null,
@@ -90,12 +111,13 @@ async function getParks(env, { build = true, force = false } = {}) {
     const body = await res.json();
     let list = buildParkList(body.features, curated);
     if (list.length < 40) throw new Error(`only ${list.length} parks in the state layer`);
-    let requests = 1, federalError = null, federalCount = 0;
+    let requests = 1, federalError = null, federalCount = 0, ridbInfo = null;
     // Federal campgrounds (Army COE, national forests, national parks) when a Recreation.gov key is set.
     if (env.RIDB_KEY) {
       try {
         const facilities = [];
-        for (let offset = 0, total = Infinity; offset < total && requests < 30; offset += RIDB_PAGE) {
+        let total = Infinity;
+        for (let offset = 0; offset < total && requests < 30; offset += RIDB_PAGE) {
           const r = await fetch(ridbUrl(offset), { headers: { apikey: env.RIDB_KEY, Accept: 'application/json' } });
           requests++;
           if (!r.ok) throw new Error(`${r.status} from Recreation.gov`);
@@ -103,6 +125,7 @@ async function getParks(env, { build = true, force = false } = {}) {
           facilities.push(...(page.RECDATA || []));
           total = page.METADATA?.RESULTS?.TOTAL_COUNT ?? 0;
         }
+        ridbInfo = { total, fetched: facilities.length, campgroundsBeforeCleanup: facilities.filter(f => /campground/i.test(f.FacilityTypeDescription || '')).length };
         const federal = ridbParks(facilities, curated);
         federalCount = federal.length;
         if (federal.length) list = mergeFederal(list, federal, curated);
@@ -126,7 +149,7 @@ async function getParks(env, { build = true, force = false } = {}) {
       federalError = [federalError, `counties: ${err.message}`].filter(Boolean).join('; ');
     }
     federalCount = list.filter(p => p.type && !['state', 'sna'].includes(p.type) && p.book?.includes('/campgrounds/')).length;
-    const record = { built: new Date().toISOString(), list, federalCount, federalError, counties };
+    const record = { built: new Date().toISOString(), list, federalCount, federalError, counties, ridbInfo };
     await env.WX.put('parks', JSON.stringify(record));
     return { ...record, rebuilt: true, requests, error: federalError || undefined };
   } catch (err) {
