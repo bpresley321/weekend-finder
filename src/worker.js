@@ -155,6 +155,7 @@ async function refresh(env, { rebuildParks = false } = {}) {
       budget--;
       if (!r.ok) throw new Error(`${r.status} from the burn ban feed`);
       data.bans = { ...parseBurnBans(decodeFeed(await r.arrayBuffer())), fetched: new Date().toISOString(), source: BURN_BAN_PAGE };
+      data.errors = (data.errors || []).filter(e => !e.includes(' burn bans: ')); // clear old burn ban errors
     } catch (err) {
       data.errors = [...(data.errors || []), `${new Date().toISOString()} burn bans: ${err.message}`].slice(-20);
     }
