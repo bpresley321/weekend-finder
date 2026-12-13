@@ -239,9 +239,9 @@ function list(){
     return '<article class="card" data-id="'+p.id+'"><div class="sc" style="background:'+t.bg+';color:'+t.fg+'">'+(p.full?'–':p.score)+'<small>Score</small></div>'
     +'<div class="body"><div class="t"><h3><button type="button" data-pick="'+p.id+'">'+esc(p.name)+'</button></h3>'
     +'<span class="tag" style="background:'+rg.c+';color:'+rg.f+'">'+rg.n+'</span><span class="op">'+(TYPES[p.type]||(p.corps?'Army COE campground':/Natural Area/.test(p.name)?'State Natural Area':'Texas State Park'))+'</span></div>'
-    +'<div class="w"><b>'+tier(p.ws,false).n+' weather</b><span>'+fmtH(p.h)+'</span><span>Rain '+p.w.rain+'%</span><span>Low '+lo+'° (feels '+chill(lo,p.w.wind??p.w.gust*.6)+'°)</span><span>Wind '+p.w.gust+' mph</span><b>'+(p.full?'Full for Fri–Sat':!p.real?'Availability: check booking site':p.sites>0?p.sites+' sites open Fri–Sat':'First-come sites open')+'</b></div>'
+    +'<div class="w"><b>'+tier(p.ws,false).n+' weather</b><span>'+fmtH(p.h)+'</span><span>Rain '+p.w.rain+'%</span><span>Low '+lo+'° (feels '+chill(lo,p.w.wind??p.w.gust*.6)+'°)</span><span>Wind '+p.w.gust+' mph</span><b>'+(p.full?'Full for Fri–Sat':p.walkup?'First-come only (no reservations)':!p.real?'Availability: check booking site':p.sites>0?p.sites+' sites open Fri–Sat':'First-come sites open')+'</b></div>'
     +'<div class="b">'+p.bd.slice(0,3).map(x=>'<span>'+esc(x)+'</span>').join('')+'<span style="background:transparent;color:var(--muted);padding:2px 0">'+esc(p.hi)+'</span></div></div>'
-    +'<a class="book'+(p.full?' watch':'')+'" href="'+esc(p.book||(p.corps?'https://www.recreation.gov/':'https://texasstateparks.reserveamerica.com/'))+'">'+(p.full?'Check':p.real?'Book':'Check & book')+'</a></article>'}).join('');
+    +'<a class="book'+(p.full?' watch':'')+'" href="'+esc(p.book||(p.corps?'https://www.recreation.gov/':'https://texasstateparks.reserveamerica.com/'))+'">'+(p.full?'Check':p.walkup?'Details':p.real?'Book':'Check & book')+'</a></article>'}).join('');
 }
 
 function outlook(type){
@@ -342,7 +342,7 @@ async function boot(){
   const pending=n?P.length-n:0;
   const BAN=L&&L.bans&&Array.isArray(L.bans.counties)?new Set(L.bans.counties.map(c=>c.toUpperCase())):null;
   P.forEach(p=>{p.ban=BAN?BAN.has(String(p.county||'').toUpperCase()):false;
-    const a=L&&L.avail&&L.avail[p.id];p.real=!!a;p.sites=a?a.both:null;p.fcfs=a?a.fcfs:0});
+    const a=L&&L.avail&&L.avail[p.id];p.walkup=!!(a&&a.none);p.real=!!a&&!a.none;p.sites=p.real?a.both:null;p.fcfs=p.real?a.fcfs:0});
   const nAvail=P.filter(p=>p.real).length;
   if(n)P=P.filter(p=>p.live); // with real forecasts available, don't mix in stand-in weather
   if(L&&n){$('dates').options[0].textContent=L.weekend;

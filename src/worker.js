@@ -206,7 +206,7 @@ async function refresh(env, { rebuildParks = false } = {}) {
   // Federal campground availability, oldest checks first, with whatever requests are left.
   const nights = weekendNights(win);
   const fed = parks.map(p => ({ p, fid: facilityId(p) })).filter(x => x.fid)
-    .filter(x => !data.avail[x.p.id] || Date.now() - Date.parse(data.avail[x.p.id].at) > AVAIL_MAX_AGE)
+    .filter(x => !data.avail[x.p.id] || (!data.avail[x.p.id].none && Date.now() - Date.parse(data.avail[x.p.id].at) > AVAIL_MAX_AGE))
     .sort((a, b) => (data.avail[a.p.id]?.at || '').localeCompare(data.avail[b.p.id]?.at || ''));
   for (const { p, fid } of fed) {
     const urls = monthUrls(fid, nights);
@@ -216,10 +216,13 @@ async function refresh(env, { rebuildParks = false } = {}) {
       for (const u of urls) {
         const r = await fetch(u, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } });
         budget--;
+        if (r.status === 404) { months.length = 0; months.notReservable = true; break; } // no online booking (first-come only)
         if (!r.ok) throw new Error(`${r.status} from Recreation.gov availability`);
         months.push(await r.json());
       }
-      data.avail[p.id] = { ...summarizeAvailability(months, nights), at: new Date().toISOString() };
+      data.avail[p.id] = months.notReservable
+        ? { none: true, at: new Date().toISOString() }
+        : { ...summarizeAvailability(months, nights), at: new Date().toISOString() };
     } catch (err) {
       data.errors = [...(data.errors || []), `${new Date().toISOString()} availability ${p.id}: ${err.message}`].slice(-20);
       if (/^(403|429)/.test(err.message)) break; // being refused or rate limited: stop for this run
