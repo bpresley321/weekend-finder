@@ -5,6 +5,7 @@ import parks from '../public/parks.json';
 import { weekendWindow, summarize } from './weather.js';
 
 // The NWS asks every app to identify itself with a contact. Put your own email here.
+// TODO before going public: replace the email with the site's URL (owner doesn't want their email public).
 const USER_AGENT = '(weekend-finder, benpresley@gmail.com)';
 
 // The free Workers plan allows 50 outside requests per run, so each run updates a

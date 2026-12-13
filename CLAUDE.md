@@ -13,3 +13,7 @@
 
 ## Still sample data
 - Open sites and burn bans in `public/parks.json`. Drive times are estimates.
+
+## Before going public
+- The owner doesn't want their email public. Before this repo is made public or the site launches publicly,
+  change `USER_AGENT` in `src/worker.js` from the email to a URL (the site's domain, or the GitHub repo link).
