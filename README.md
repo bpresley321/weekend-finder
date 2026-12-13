@@ -22,7 +22,7 @@ You need [Node.js](https://nodejs.org) 20 or newer and a free [Cloudflare](https
 1. **Install the tools.** In this folder run `npm install`.
 2. **Sign in to Cloudflare.** Run `npx wrangler login` and approve in the browser.
 3. **Create the storage.** Run `npx wrangler kv namespace create WX`. Copy the `id` it prints into `wrangler.toml`, replacing `PASTE_YOUR_KV_NAMESPACE_ID_HERE`.
-4. **Contact for the Weather Service.** `USER_AGENT` in `src/worker.js` identifies the app (the Weather Service asks for this). It currently points to the GitHub repo; an email works too.
+4. **Contact for the Weather Service.** `USER_AGENT` in `src/worker.js` identifies the app (the Weather Service asks for this). It currently uses the owner's email.
 5. **Set a refresh key** (lets you trigger a refresh by hand): `npx wrangler secret put REFRESH_KEY` and type any long random word.
 6. **Deploy.** Run `npm run deploy`. Wrangler prints your site's address, like `https://weekend-finder.<you>.workers.dev`.
 7. **Fill the forecast.** Visit `https://<your address>/api/refresh?key=<your key>` two or three times (each visit updates a batch of parks), then check `/api/status`. After that, the timer keeps it fresh on its own.
