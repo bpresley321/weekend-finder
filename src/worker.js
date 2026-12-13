@@ -65,6 +65,20 @@ export default {
       });
     }
 
+    // Test how Recreation.gov's location search behaves: /api/geotest?key=YOUR_REFRESH_KEY
+    if (url.pathname === '/api/geotest') {
+      if (!env.REFRESH_KEY || url.searchParams.get('key') !== env.REFRESH_KEY) return json({ error: 'Not allowed' }, 403);
+      const out = [];
+      for (const radius of [10, 25, 50, 100]) {
+        const r = await fetch(`https://ridb.recreation.gov/api/v1/facilities?latitude=31.6102&longitude=-97.2366&radius=${radius}&limit=50&offset=0`,
+          { headers: { apikey: env.RIDB_KEY, Accept: 'application/json' } });
+        const page = r.ok ? await r.json() : null;
+        out.push({ radius, status: r.status, total: page?.METADATA?.RESULTS?.TOTAL_COUNT,
+          campgrounds: (page?.RECDATA || []).filter(f => /campground/i.test(f.FacilityTypeDescription || '')).map(f => f.FacilityName) });
+      }
+      return json(out);
+    }
+
     if (url.pathname === '/api/status') {
       const data = await env.WX.get('weekend', { type: 'json' });
       const { list: parks, built } = await getParks(env, { build: false });
