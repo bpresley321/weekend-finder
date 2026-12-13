@@ -40,7 +40,7 @@ a{color:var(--pine)}
     <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden">Search parks</label>
     <input id="q" type="search" placeholder="Search by name">
     <label for="type" style="position:absolute;width:1px;height:1px;overflow:hidden">Type</label>
-    <select id="type"><option value="">All types</option><option>Texas State Park</option><option>State Natural Area</option><option>Army COE campground</option></select>
+    <select id="type"><option value="">All types</option><option>Texas State Park</option><option>State Natural Area</option><option>Army COE campground</option><option>National Forest campground</option><option>National Park campground</option><option>Federal campground</option></select>
     <label for="region" style="position:absolute;width:1px;height:1px;overflow:hidden">Region</label>
     <select id="region"><option value="">All regions</option></select>
     <span id="shown" style="color:var(--muted);font-size:13px"></span>
@@ -53,7 +53,8 @@ a{color:var(--pine)}
 const R={hc:['Hill Country','#8FA36B','#17200C'],pl:['Prairies & Lakes','#D8A657','#3A2A00'],pw:['Piney Woods','#2F5D3A','#FFFFFF'],gc:['Gulf Coast','#2E7D86','#FFFFFF'],st:['South Texas','#B5533C','#FFFFFF'],bb:['Big Bend Country','#C67A3C','#FFFFFF'],pp:['Panhandle Plains','#A88B5B','#1F1608']};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-const type=p=>p.corps?'Army COE campground':(p.sna||/Natural Area/.test(p.name))?'State Natural Area':'Texas State Park';
+const TYPES={state:'Texas State Park',sna:'State Natural Area',coe:'Army COE campground',usfs:'National Forest campground',nps:'National Park campground',fws:'Wildlife Refuge campground',blm:'BLM campground',fed:'Federal campground'};
+const type=p=>TYPES[p.type]||(p.corps?'Army COE campground':(p.sna||/Natural Area/.test(p.name))?'State Natural Area':'Texas State Park');
 const COLS=[
  ['Park','name',p=>p.name],
  ['Type','type',type],
@@ -101,7 +102,7 @@ $('head').addEventListener('click',e=>{const th=e.target.closest('th');if(!th)re
   const fmt=t=>t?new Date(t).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'not yet';
   $('sub').textContent='Park list built '+fmt(S?.parkListBuilt)+' · forecast for '+(W?.weekend||'—')+', updated '+fmt(W?.updated);
   const n=f=>P.filter(f).length;
-  $('stats').innerHTML=[['Parks',P.length],['State parks',n(p=>type(p)==='Texas State Park')],['Natural areas',n(p=>type(p)==='State Natural Area')],['Army COE',n(p=>p.corps)],['With forecast',n(p=>p.w)],['Curated by hand',n(p=>p.curated)]]
+  $('stats').innerHTML=[['Parks',P.length],['State parks',n(p=>type(p)==='Texas State Park')],['Natural areas',n(p=>type(p)==='State Natural Area')],['Army COE',n(p=>p.corps)],['Other federal',n(p=>p.type&&!['state','sna','coe'].includes(p.type))],['With forecast',n(p=>p.w)],['Curated by hand',n(p=>p.curated)]]
     .map(([k,v])=>'<div><b>'+v+'</b>'+k+'</div>').join('');
   $('region').innerHTML+=Object.entries(R).map(([k,v])=>'<option value="'+k+'">'+v[0]+'</option>').join('');
   render();

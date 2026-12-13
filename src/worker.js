@@ -3,7 +3,7 @@
 
 import curated from '../public/parks.json';
 import { weekendWindow, summarize } from './weather.js';
-import { TPWD_CAMPGROUNDS_URL, buildParkList } from './parks.js';
+import { TPWD_CAMPGROUNDS_URL, buildParkList, ridbUrl, RIDB_PAGE, ridbParks, mergeFederal } from './parks.js';
 
 const PARKS_MAX_AGE = 7 * 24 * 3600e3; // rebuild the park list weekly
 
@@ -44,6 +44,8 @@ export default {
       const { list: parks, built } = await getParks(env, { build: false });
       return json({
         parkListBuilt: built,
+        federalCampgrounds: (await env.WX.get('parks', { type: 'json' }))?.federalCount ?? 0,
+        federalNote: env.RIDB_KEY ? undefined : 'Add a RIDB_KEY secret to include Army COE, national forest and national park campgrounds.',
         weekend: data?.weekend, updated: data?.updated,
         parksWithForecast: data ? Object.keys(data.parks || {}).length : 0,
         parksTotal: parks.length, recentErrors: data?.errors || []
@@ -75,11 +77,31 @@ async function getParks(env, { build = true, force = false } = {}) {
     const res = await fetch(TPWD_CAMPGROUNDS_URL, { headers: { 'User-Agent': USER_AGENT } });
     if (!res.ok) throw new Error(`${res.status} from Texas Parks and Wildlife`);
     const body = await res.json();
-    const list = buildParkList(body.features, curated);
+    let list = buildParkList(body.features, curated);
     if (list.length < 40) throw new Error(`only ${list.length} parks in the state layer`);
-    const record = { built: new Date().toISOString(), list };
+    let requests = 1, federalError = null, federalCount = 0;
+    // Federal campgrounds (Army COE, national forests, national parks) when a Recreation.gov key is set.
+    if (env.RIDB_KEY) {
+      try {
+        const facilities = [];
+        for (let offset = 0, total = Infinity; offset < total && requests < 30; offset += RIDB_PAGE) {
+          const r = await fetch(ridbUrl(offset), { headers: { apikey: env.RIDB_KEY, Accept: 'application/json' } });
+          requests++;
+          if (!r.ok) throw new Error(`${r.status} from Recreation.gov`);
+          const page = await r.json();
+          facilities.push(...(page.RECDATA || []));
+          total = page.METADATA?.RESULTS?.TOTAL_COUNT ?? 0;
+        }
+        const federal = ridbParks(facilities, curated);
+        federalCount = federal.length;
+        if (federal.length) list = mergeFederal(list, federal, curated);
+      } catch (err) {
+        federalError = err.message;
+      }
+    }
+    const record = { built: new Date().toISOString(), list, federalCount, federalError };
     await env.WX.put('parks', JSON.stringify(record));
-    return { ...record, rebuilt: true };
+    return { ...record, rebuilt: true, requests, error: federalError ? `federal campgrounds: ${federalError}` : undefined };
   } catch (err) {
     const fallback = stored || { list: curated, built: null };
     return { ...fallback, rebuilt: true, error: err.message };
@@ -104,7 +126,8 @@ async function refresh(env, { rebuildParks = false } = {}) {
 
   if (parkInfo.error) data.errors = [...(data.errors || []), `${new Date().toISOString()} park list: ${parkInfo.error}`].slice(-20);
 
-  let budget = REQUESTS_PER_RUN - (parkInfo.rebuilt ? 1 : 0);
+  let budget = REQUESTS_PER_RUN - (parkInfo.rebuilt ? (parkInfo.requests || 1) : 0);
+  const gridCache = new Map(); // parks that share a forecast grid square share one request
   let i = data.cursor || 0;
   let updated = 0;
   for (let n = 0; n < parks.length && budget > 0; n++) {
@@ -117,9 +140,14 @@ async function refresh(env, { rebuildParks = false } = {}) {
         budget--;
         gridUrl = data.grids[park.id] = point.properties.forecastGridData;
       }
-      const grid = await nws(gridUrl);
-      budget--;
-      data.parks[park.id] = { ...summarize(grid, win), at: new Date().toISOString() };
+      let summary = gridCache.get(gridUrl);
+      if (!summary) {
+        const grid = await nws(gridUrl);
+        budget--;
+        summary = summarize(grid, win);
+        gridCache.set(gridUrl, summary);
+      }
+      data.parks[park.id] = { ...summary, at: new Date().toISOString() };
       updated++;
     } catch (err) {
       budget--;

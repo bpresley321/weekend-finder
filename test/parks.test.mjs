@@ -54,3 +54,31 @@ test('buildParkList merges the state layer with curated details', () => {
   assert.ok(list.some(p => p.corps && p.name.startsWith('Cedar Breaks')));  // Army COE parks kept
   assert.ok(!list.some(p => p.name.startsWith('Broken')));
 });
+
+import { agencyOf, titleCase, ridbParks, mergeFederal } from '../src/parks.js';
+
+test('federal campgrounds: agency, names, curated match, merge', () => {
+  assert.equal(agencyOf({ ORGANIZATION: [{ OrgAbbrevName: 'USACE', OrgName: 'US Army Corps of Engineers' }] }), 'coe');
+  assert.equal(agencyOf({ ORGANIZATION: [{ OrgName: 'USDA Forest Service' }] }), 'usfs');
+  assert.equal(agencyOf({ ORGANIZATION: [{ OrgAbbrevName: 'NPS' }] }), 'nps');
+  assert.equal(titleCase('POTTERS CREEK PARK (CANYON LAKE)'), 'Potters Creek Park (Canyon Lake)');
+  assert.equal(titleCase('LAKE OF THE PINES - BRUSHY CREEK'), 'Lake of the Pines - Brushy Creek');
+  const fac = [
+    { FacilityID: '1', FacilityName: 'CEDAR BREAKS PARK', FacilityTypeDescription: 'Campground', FacilityLatitude: 30.671, FacilityLongitude: -97.732, ORGANIZATION: [{ OrgAbbrevName: 'USACE' }] },
+    { FacilityID: '2', FacilityName: 'DOUBLE LAKE', FacilityTypeDescription: 'Campground', FacilityLatitude: 30.56, FacilityLongitude: -95.13, ORGANIZATION: [{ OrgName: 'USDA Forest Service' }] },
+    { FacilityID: '3', FacilityName: 'VISITOR CENTER', FacilityTypeDescription: 'Facility', FacilityLatitude: 30, FacilityLongitude: -97 },
+    { FacilityID: '4', FacilityName: 'NOWHERE', FacilityTypeDescription: 'Campground', FacilityLatitude: 0, FacilityLongitude: 0 }
+  ];
+  const fed = ridbParks(fac, curated);
+  assert.equal(fed.length, 2);
+  const cb = fed.find(p => p.id === 'ce');                 // matched the curated Cedar Breaks
+  assert.equal(cb.hi, 'Goodwater Loop trail');
+  assert.equal(cb.book, 'https://www.recreation.gov/camping/campgrounds/1');
+  const dl = fed.find(p => p.id === 'ridb-2');
+  assert.equal(dl.type, 'usfs');
+  assert.equal(dl.name, 'Double Lake');
+  const state = buildParkList([f('Colorado Bend', -98.45, 31.02)], curated);
+  const merged = mergeFederal(state, fed, curated);
+  assert.equal(merged.filter(p => p.id === 'ce').length, 1);  // no duplicate Cedar Breaks
+  assert.ok(merged.some(p => p.id === 'pc'));                  // curated COE parks RIDB didn't cover stay
+});

@@ -82,6 +82,7 @@ export function buildParkList(features, curated) {
       lon: +lon.toFixed(4), lat: +lat.toFixed(4),
       r: c?.r || REGION[key] || regionFor(lon, lat),
       corps: false,
+      type: SNA.has(key) ? 'sna' : 'state',
       sna: SNA.has(key),
       pop: c?.pop ?? POP[key] ?? 3,
       dark: DARK.has(key),
@@ -92,6 +93,81 @@ export function buildParkList(features, curated) {
     });
   }
   // Army COE campgrounds aren't in the state layer; keep our curated ones.
-  for (const c of curated) if (c.corps) out.push({ ...c, sna: false, curated: true });
+  for (const c of curated) if (c.corps) out.push({ ...c, type: 'coe', sna: false, curated: true, book: 'https://www.recreation.gov/' });
   return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// ---------- Federal campgrounds from Recreation.gov's RIDB API ----------
+// Docs: https://ridb.recreation.gov/docs  (needs a free API key, sent as the "apikey" header)
+
+export const RIDB_PAGE = 50;
+export const ridbUrl = offset =>
+  `https://ridb.recreation.gov/api/v1/facilities?state=TX&full=true&limit=${RIDB_PAGE}&offset=${offset}`;
+
+const TYPE_POP = { coe: 2, usfs: 2, nps: 5, fws: 2, blm: 2, fed: 3 };
+
+// Which agency runs a facility, from its organization record or name.
+export function agencyOf(f) {
+  const org = (f.ORGANIZATION || []).map(o => `${o.OrgAbbrevName || ''} ${o.OrgName || ''}`).join(' ');
+  const s = `${org} ${f.FacilityName || ''}`.toLowerCase();
+  if (/usace|corps of engineers/.test(s)) return 'coe';
+  if (/usfs|forest service|national forest|grassland/.test(s)) return 'usfs';
+  if (/\bnps\b|national park|national seashore|national recreation area/.test(s)) return 'nps';
+  if (/fish and wildlife|usfws/.test(s)) return 'fws';
+  if (/\bblm\b|land management/.test(s)) return 'blm';
+  return 'fed';
+}
+
+const SMALL = new Set(['a', 'an', 'and', 'at', 'of', 'on', 'the', 'to', 'in']);
+export function titleCase(name) {
+  return name.toLowerCase().replace(/\s+/g, ' ').trim()
+    .replace(/\b([a-z])([a-z']*)/g, (w, a, b, i) => (i > 0 && SMALL.has(w) ? w : a.toUpperCase() + b))
+    .replace(/\b(Coe|Usace|Nps|Usfs|Rv|Ii|Iii)\b/g, m => m.toUpperCase())
+    .replace(/\bMc([a-z])/g, (m, c) => 'Mc' + c.toUpperCase());
+}
+
+const km = (a, b, c, d) => {
+  const r = Math.PI / 180, x = Math.sin((d - b) * r / 2) ** 2 + Math.cos(b * r) * Math.cos(d * r) * Math.sin((c - a) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(x));
+};
+
+// Turn RIDB facilities into park records. Only campgrounds with a location in Texas.
+export function ridbParks(facilities, curated) {
+  const corps = curated.filter(c => c.corps);
+  const out = [];
+  for (const f of facilities || []) {
+    const lat = +f.FacilityLatitude, lon = +f.FacilityLongitude;
+    if (!/campground/i.test(f.FacilityTypeDescription || '')) continue;
+    if (!(lat > 25.8 && lat < 36.6 && lon > -106.7 && lon < -93.5)) continue;
+    const type = agencyOf(f);
+    const name = titleCase(f.FacilityName || 'Campground');
+    // Match a hand-curated Army COE park within 2 km to keep its highlight and popularity.
+    const c = corps.find(p => km(p.lon, p.lat, lon, lat) < 2);
+    const h = hash(String(f.FacilityID));
+    out.push({
+      id: c?.id || `ridb-${f.FacilityID}`,
+      name: c?.name || name,
+      lon: +lon.toFixed(4), lat: +lat.toFixed(4),
+      r: c?.r || regionFor(lon, lat),
+      corps: type === 'coe',
+      type,
+      sna: false,
+      pop: c?.pop ?? TYPE_POP[type],
+      dark: false,
+      sites: c?.sites ?? (h % 13 === 0 ? 0 : 2 + (h % 12)),  // sample until we have real availability
+      ban: c?.ban ?? false,
+      hi: c?.hi || '',
+      book: `https://www.recreation.gov/camping/campgrounds/${f.FacilityID}`,
+      curated: !!c
+    });
+  }
+  return out;
+}
+
+// Combine the state list with federal campgrounds. Curated COE parks that RIDB doesn't
+// cover stay in; ones it does cover are replaced by the RIDB record (which keeps their details).
+export function mergeFederal(stateList, federal, curated) {
+  const ids = new Set(federal.map(p => p.id));
+  const keep = stateList.filter(p => !p.corps || !ids.has(p.id));
+  return [...keep, ...federal].sort((a, b) => a.name.localeCompare(b.name));
 }
