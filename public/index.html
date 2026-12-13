@@ -165,7 +165,9 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
 const R={hc:{n:'Hill Country',c:'#8FA36B',f:'#17200C'},pl:{n:'Prairies & Lakes',c:'#D8A657',f:'#3A2A00'},pw:{n:'Piney Woods',c:'#2F5D3A',f:'#FFFFFF'},gc:{n:'Gulf Coast',c:'#2E7D86',f:'#FFFFFF'},st:{n:'South Texas',c:'#B5533C',f:'#FFFFFF'},bb:{n:'Big Bend Country',c:'#C67A3C',f:'#FFFFFF'},pp:{n:'Panhandle Plains',c:'#A88B5B',f:'#1F1608'}};
 let P=[];
 
-const HOMES={'78701':['Austin',-97.74,30.27],'79101':['Amarillo',-101.83,35.21],'79401':['Lubbock',-101.85,33.58],'79901':['El Paso',-106.49,31.76],'79701':['Midland',-102.08,32.0],'79601':['Abilene',-99.73,32.45],'78501':['McAllen',-98.23,26.2],'76901':['San Angelo',-100.44,31.46],'78040':['Laredo',-99.5,27.53],'78205':['San Antonio',-98.49,29.42],'77002':['Houston',-95.37,29.76],'75201':['Dallas',-96.80,32.78],'76102':['Fort Worth',-97.33,32.75],'76701':['Waco',-97.15,31.55],'78401':['Corpus Christi',-97.40,27.80],'75701':['Tyler',-95.30,32.35],'77801':['Bryan',-96.37,30.67]};
+const TOWNS=[['Austin',-97.74,30.27],['Round Rock',-97.68,30.51],['Georgetown',-97.68,30.63],['San Marcos',-97.94,29.88],['Kyle',-97.88,29.99],['New Braunfels',-98.12,29.70],['San Antonio',-98.49,29.42],['Boerne',-98.73,29.79],['Kerrville',-99.14,30.05],['Fredericksburg',-98.87,30.27],['Marble Falls',-98.27,30.58],['Killeen',-97.73,31.12],['Temple',-97.34,31.10],['Waco',-97.15,31.55],['Bryan',-96.37,30.67],['College Station',-96.33,30.63],['Houston',-95.37,29.76],['Katy',-95.82,29.79],['Sugar Land',-95.63,29.62],['The Woodlands',-95.49,30.17],['Conroe',-95.46,30.31],['Pasadena',-95.21,29.69],['League City',-95.09,29.51],['Galveston',-94.80,29.30],['Beaumont',-94.10,30.08],['Port Arthur',-93.94,29.90],['Huntsville',-95.55,30.72],['Lufkin',-94.73,31.34],['Nacogdoches',-94.66,31.60],['Tyler',-95.30,32.35],['Longview',-94.74,32.50],['Texarkana',-94.05,33.43],['Dallas',-96.80,32.78],['Plano',-96.70,33.02],['Frisco',-96.82,33.15],['McKinney',-96.62,33.20],['Denton',-97.13,33.21],['Garland',-96.64,32.91],['Mesquite',-96.60,32.77],['Irving',-96.95,32.81],['Arlington',-97.11,32.74],['Fort Worth',-97.33,32.75],['Weatherford',-97.80,32.76],['Waxahachie',-96.85,32.39],['Sherman',-96.61,33.64],['Wichita Falls',-98.49,33.91],['Abilene',-99.73,32.45],['San Angelo',-100.44,31.46],['Brownwood',-98.99,31.71],['Stephenville',-98.20,32.22],['Midland',-102.08,32.00],['Odessa',-102.37,31.85],['Big Spring',-101.48,32.25],['Lubbock',-101.85,33.58],['Amarillo',-101.83,35.21],['Plainview',-101.71,34.18],['El Paso',-106.49,31.76],['Alpine',-103.66,30.36],['Fort Stockton',-102.88,30.89],['Del Rio',-100.90,29.36],['Uvalde',-99.79,29.21],['Eagle Pass',-100.50,28.71],['Laredo',-99.50,27.53],['Corpus Christi',-97.40,27.80],['Rockport',-97.05,28.02],['Victoria',-97.00,28.81],['Kingsville',-97.86,27.52],['Alice',-98.07,27.75],['McAllen',-98.23,26.20],['Edinburg',-98.16,26.30],['Harlingen',-97.70,26.19],['Brownsville',-97.50,25.90],['Bastrop',-97.32,30.11],['Seguin',-97.96,29.57],['Lockhart',-97.67,29.88],['Corsicana',-96.47,32.10],['Athens',-95.86,32.20],['Paris',-95.56,33.66],['Lampasas',-98.18,31.06],['Burnet',-98.23,30.76],['Junction',-99.77,30.49],['Brenham',-96.40,30.17],['Columbus',-96.54,29.71],['El Campo',-96.27,29.20],['Bay City',-95.97,28.98],['Lake Jackson',-95.43,29.03]];
+let ZIPS={};
+const nearTown=(lo,la)=>{let b=null,bd=1e9;for(const t of TOWNS){const d=miles(lo,la,t[1],t[2]);if(d<bd){bd=d;b=t}}return bd<=25?b[0]:null};
 
 // Sample forecast snapshot by region: highs Fri/Sat/Sun, lows Fri/Sat nights, rain chance by day, overnight rain, gusts, cloud cover
 const BASE={hc:{hi:[56,57,60],lo:[37,36],rain:[15,0,5],ovr:10,gust:24,cloud:20},pl:{hi:[55,56,58],lo:[38,37],rain:[20,5,5],ovr:15,gust:26,cloud:30},pw:{hi:[56,55,57],lo:[37,39],rain:[30,10,10],ovr:30,gust:16,cloud:55},gc:{hi:[63,58,60],lo:[55,54],rain:[25,10,10],ovr:20,gust:17,cloud:60},st:{hi:[64,62,65],lo:[45,44],rain:[10,5,0],ovr:5,gust:18,cloud:25}};
@@ -194,12 +196,13 @@ const tier=(s,full)=>full?{n:'Full',bg:'#B7B3A6',fg:'#2E322F'}:s>=85?{n:'Great',
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const $=id=>document.getElementById(id);
-let home=HOMES['78701'],rows=[],active=null;
+let home=['Austin',-97.74,30.27],rows=[],active=null;
 
 function run(){
   const z=$('zip').value.trim();
-  if(HOMES[z]){home=HOMES[z];$('note').textContent=''}
-  else $('note').textContent='This prototype knows a few zip codes: '+Object.entries(HOMES).map(([k,v])=>k+' ('+v[0]+')').join(', ')+'. Showing '+home[0]+'.';
+  const zz=ZIPS[z];
+  if(zz){home=[nearTown(zz[0],zz[1])||'ZIP '+z,zz[0],zz[1]];$('note').textContent=''}
+  else if(Object.keys(ZIPS).length)$('note').textContent=(/^\d{5}$/.test(z)?z+" isn't a Texas zip code we know.":'Enter a 5-digit Texas zip code.')+' Showing results near '+home[0]+'.';
   const hrs=+$('hrs').value,type=$('camper').value,noBan=$('ban').checked,dark=$('dark').checked;
   rows=P.map(p=>{const d=miles(home[1],home[2],p.lon,p.lat),h=d*1.25/55,ws=weather(p.w,type),av=avail(p.sites),lk=(5-p.pop)/4*100;
     let s=.45*ws+.35*av+.20*lk;return {...p,h,ws,score:Math.round(s),full:p.sites===0}})
@@ -319,6 +322,7 @@ $('subf').addEventListener('submit',e=>{e.preventDefault();$('subnote').textCont
 const ro=new ResizeObserver(()=>draw());ro.observe(svg);
 async function boot(){
   try{const r=await fetch('/api/parks');if(!r.ok)throw 0;P=await r.json()}catch(e){try{P=await (await fetch('parks.json')).json()}catch(e2){$('otext').textContent='Could not load the park list.';return}}
+  try{ZIPS=await (await fetch('tx-zips.json')).json()}catch(e){}
   let L=null;try{const r=await fetch('/api/weekend');if(r.ok)L=await r.json()}catch(e){}
   let n=0;P.forEach(p=>{const x=L&&L.parks&&L.parks[p.id];if(live(x)){p.w=fromLive(x);n++}else p.w=wx(p)});
   if(L&&n){$('dates').options[0].textContent=L.weekend;

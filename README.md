@@ -10,6 +10,7 @@ forecasts for the parks and saves a weekend summary.
 | --- | --- |
 | `public/index.html` | The site. Loads `parks.json` and `/api/weekend`, then scores and ranks in the browser. |
 | `public/parks.json` | Curated park details (regions, highlights, popularity) and the Army COE parks. The full state park list is built from Texas Parks and Wildlife's public campground data. |
+| `public/tx-zips.json` | Every Texas zip code's center point (about 2,000), from the US Census Bureau's ZIP Code Tabulation Areas, via github.com/iloveitaly/zip-code-database. |
 | `src/parks.js` | Builds the full park list from the state's campground layer, merged with the curated details. |
 | `src/weather.js` | Turns an NWS gridpoint forecast into weekend numbers (highs, lows, rain, gusts, wind, clouds). |
 | `src/worker.js` | Serves the site and the API, and runs the scheduled forecast refresh. |

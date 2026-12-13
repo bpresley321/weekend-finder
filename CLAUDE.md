@@ -11,6 +11,7 @@
 - `src/weather.js` holds the pure weather math; `src/parks.js` builds the park list. Run `npm test` after changing either.
 - The park list is rebuilt weekly from Texas Parks and Wildlife's public campground layer (KV key `parks`), merged with `public/parks.json` (curated details and Army COE parks). The page loads it from `/api/parks`.
 - `/admin/parks.html` is a behind-the-scenes review table of every park (not linked from the site; robots.txt and a noindex tag keep it out of search). It is not password-protected.
+- `public/tx-zips.json` maps every Texas zip to a center point (Census ZCTA). The page labels a zip by the nearest town in its `TOWNS` list (within 25 miles), otherwise "ZIP 12345".
 - Forecast data lives in the KV namespace bound as `WX` (one key: `weekend`).
 
 ## Still sample data
