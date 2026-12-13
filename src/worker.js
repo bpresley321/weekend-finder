@@ -3,7 +3,7 @@
 
 import curated from '../public/parks.json';
 import { weekendWindow, summarize } from './weather.js';
-import { TPWD_CAMPGROUNDS_URL, buildParkList, ridbUrl, RIDB_PAGE, ridbParks, mergeFederal } from './parks.js';
+import { TPWD_CAMPGROUNDS_URL, buildParkList, ridbUrl, RIDB_PAGE, ridbParks, mergeFederal, geoTiles, ridbGeoUrl, slimFacility } from './parks.js';
 import { weekendNights, monthUrls, facilityId, summarizeAvailability } from './availability.js';
 import { BURN_BAN_FEED, BURN_BAN_PAGE, COUNTIES_URL, decodeFeed, parseBurnBans, countyIndex, countyOf, nearestCounty } from './bans.js';
 
@@ -72,6 +72,8 @@ export default {
         parkListBuilt: built,
         federalCampgrounds: (await env.WX.get('parks', { type: 'json' }))?.federalCount ?? 0,
         recreationGov: (await env.WX.get('parks', { type: 'json' }))?.ridbInfo ?? null,
+        recreationGovSweep: await (async () => { const w = await env.WX.get('ridbSweep', { type: 'json' });
+          return w ? { circlesDone: w.tile, circles: geoTiles().length, campgroundsFound: Object.keys(w.facilities || {}).length, done: !!w.done, finished: w.finished || null } : null; })(),
         parksWithCounty: parks.filter(p => p.county).length,
         availabilityChecked: Object.keys(data?.avail || {}).length,
         burnBans: data?.bans ? { asOf: data.bans.asOf, counties: data.bans.counties.length, checked: data.bans.fetched } : null,
@@ -151,11 +153,57 @@ async function getParks(env, { build = true, force = false } = {}) {
     federalCount = list.filter(p => p.type && !['state', 'sna'].includes(p.type) && p.book?.includes('/campgrounds/')).length;
     const record = { built: new Date().toISOString(), list, federalCount, federalError, counties, ridbInfo };
     await env.WX.put('parks', JSON.stringify(record));
+    if (env.RIDB_KEY) await env.WX.put('ridbSweep', JSON.stringify({ started: record.built, tile: 0, offset: 0, facilities: {} }));
     return { ...record, rebuilt: true, requests, error: federalError || undefined };
   } catch (err) {
     const fallback = stored || { list: curated, built: null };
     return { ...fallback, rebuilt: true, error: err.message };
   }
+}
+
+// Sweep Texas by location for federal campgrounds. Saves progress after each run; when every
+// circle is done, swaps the complete federal list into the park list. Returns requests used.
+async function sweepStep(env, budget) {
+  const sweep = await env.WX.get('ridbSweep', { type: 'json' });
+  if (!sweep || sweep.done || budget <= 0) return 0;
+  const tiles = geoTiles();
+  let used = 0;
+  while (used < budget && sweep.tile < tiles.length) {
+    const r = await fetch(ridbGeoUrl(tiles[sweep.tile], sweep.offset), { headers: { apikey: env.RIDB_KEY, Accept: 'application/json' } });
+    used++;
+    if (!r.ok) throw new Error(`${r.status} from Recreation.gov`);
+    const page = await r.json();
+    for (const f of page.RECDATA || []) {
+      if (/campground/i.test(f.FacilityTypeDescription || '')) sweep.facilities[String(f.FacilityID)] = slimFacility(f);
+    }
+    const total = page.METADATA?.RESULTS?.TOTAL_COUNT ?? 0;
+    sweep.offset += RIDB_PAGE;
+    if (sweep.offset >= total || !(page.RECDATA || []).length) { sweep.tile++; sweep.offset = 0; }
+  }
+  if (sweep.tile >= tiles.length && used < budget) {
+    // Finished: rebuild the federal part of the park list from everything found.
+    const stored = await env.WX.get('parks', { type: 'json' });
+    if (stored?.list) {
+      const r = await fetch(COUNTIES_URL, { headers: { 'User-Agent': USER_AGENT } });
+      used++;
+      if (!r.ok) throw new Error(`${r.status} from the county map`);
+      const index = countyIndex((await r.json()).features);
+      const base = stored.list.filter(p => p.type === 'state' || p.type === 'sna');
+      const fallbackCoe = curated.filter(c => c.corps).map(c => ({ ...c, type: 'coe', sna: false, curated: true, book: 'https://www.recreation.gov/' }));
+      const federal = ridbParks(Object.values(sweep.facilities), curated)
+        .map(p => ({ ...p, county: countyOf(index, p.lon, p.lat) || nearestCounty(index, p.lon, p.lat) }))
+        .filter(p => p.county); // Texas only
+      const list = mergeFederal([...base, ...fallbackCoe], federal, curated);
+      const federalCount = federal.length;
+      await env.WX.put('parks', JSON.stringify({ ...stored, list, federalCount,
+        ridbInfo: { ...(stored.ridbInfo || {}), sweptCampgrounds: Object.keys(sweep.facilities).length, sweepFinished: new Date().toISOString() } }));
+    }
+    sweep.done = true;
+    sweep.finished = new Date().toISOString();
+    sweep.facilities = {}; // no longer needed
+  }
+  await env.WX.put('ridbSweep', JSON.stringify(sweep));
+  return used;
 }
 
 async function refresh(env, { rebuildParks = false } = {}) {
@@ -182,6 +230,12 @@ async function refresh(env, { rebuildParks = false } = {}) {
   let budget = REQUESTS_PER_RUN - (parkInfo.rebuilt ? (parkInfo.requests || 1) : 0);
 
   // County burn bans, read from the Forest Service's feed a few times a day.
+  // Continue the location sweep of Recreation.gov, a batch of requests per run.
+  if (env.RIDB_KEY) {
+    try { budget -= await sweepStep(env, Math.min(budget - 5, 25)); }
+    catch (err) { data.errors = [...(data.errors || []), `${new Date().toISOString()} Recreation.gov sweep: ${err.message}`].slice(-20); }
+  }
+
   if (!data.bans || Date.now() - Date.parse(data.bans.fetched) > BANS_MAX_AGE) {
     try {
       const r = await fetch(BURN_BAN_FEED, { headers: { 'User-Agent': USER_AGENT } });

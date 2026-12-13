@@ -183,3 +183,28 @@ export function mergeFederal(stateList, federal, curated) {
   const keep = stateList.filter(p => !p.corps || (federal.length < 20 && !ids.has(p.id)));
   return [...keep, ...federal].sort((a, b) => a.name.localeCompare(b.name));
 }
+
+// ---------- Sweep Texas by location (Recreation.gov's state filter misses many facilities) ----------
+// Overlapping circles, ~100 miles in radius, covering the state's bounding box.
+export const GEO_RADIUS = 100;
+export function geoTiles() {
+  const tiles = [];
+  for (let lat = 26.5; lat <= 36.6; lat += 2) {
+    for (let lon = -106.0; lon <= -93.4; lon += 2.3) tiles.push({ lat: +lat.toFixed(2), lon: +lon.toFixed(2) });
+  }
+  return tiles;
+}
+export const ridbGeoUrl = (t, offset) =>
+  `https://ridb.recreation.gov/api/v1/facilities?latitude=${t.lat}&longitude=${t.lon}&radius=${GEO_RADIUS}&full=true&limit=${RIDB_PAGE}&offset=${offset}`;
+
+// Keep only what we need from a facility, so the in-progress sweep stays small.
+export function slimFacility(f) {
+  return {
+    FacilityID: String(f.FacilityID),
+    FacilityName: f.FacilityName,
+    FacilityTypeDescription: f.FacilityTypeDescription,
+    FacilityLatitude: f.FacilityLatitude,
+    FacilityLongitude: f.FacilityLongitude,
+    ORGANIZATION: (f.ORGANIZATION || []).map(o => ({ OrgAbbrevName: o.OrgAbbrevName, OrgName: o.OrgName }))
+  };
+}
