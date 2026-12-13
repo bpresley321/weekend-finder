@@ -13,12 +13,13 @@
 - The park list is rebuilt weekly from Texas Parks and Wildlife's public campground layer (KV key `parks`), merged with `public/parks.json` (curated details and Army COE parks). The page loads it from `/api/parks`.
 - When a `RIDB_KEY` secret is set, the weekly rebuild also pulls Texas federal campgrounds (Army COE, national forests, national parks) from Recreation.gov's RIDB API (`ridbParks` in `src/parks.js`). Each park has a `type` (state, sna, coe, usfs, nps, fws, blm, fed) and a `book` link.
 - Burn bans: every 6 hours the refresh reads the Texas A&M Forest Service RSS feed (BURNBAN.XML; a feed meant for automated readers, read with our User-Agent) and stores the county list in the `weekend` record. The park list rebuild matches each park to its county using the Forest Service's county map (`src/bans.js`). The site credits and links the Forest Service burn ban page.
+- Request budget per run is 45 (free plan allows 50 outside requests): forecasts refresh every 3 hours per park, then leftover requests go to availability checks.
 - `/admin/parks.html` is a behind-the-scenes review table of every park (not linked from the site; robots.txt and a noindex tag keep it out of search). It is not password-protected.
 - `public/tx-zips.json` maps every Texas zip to a center point (Census ZCTA). The page labels a zip by the nearest town in its `TOWNS` list (within 25 miles), otherwise "ZIP 12345".
 - Forecast data lives in the KV namespace bound as `WX` (one key: `weekend`).
 
 ## Still sample data
-- Open sites (curated parks in `public/parks.json`, generated for the rest). Drive times are estimates.
+- Open sites: real for federal campgrounds (Recreation.gov's month availability feed, read about twice a day per campground, never booking; `src/availability.js`). State parks have no availability until Aspira/TPWD grant permission (Aspira's terms forbid automated access without written consent), so the page shows "check booking site" and leaves availability out of their score. Drive times are estimates.
 - Popularity (for the lesser-known boost) is hand-estimated; regions for non-curated parks are approximated from location.
 
 ## Before going public

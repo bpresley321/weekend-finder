@@ -148,6 +148,7 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
 </style>
 <div class="wrap">
   <p class="sample"><a href="https://tfsweb.tamu.edu/wildfire-and-other-disasters/burn-bans-and-information/">Check the Texas A&amp;M Forest Service burn ban map</a> before you build a campfire; counties can change bans at any time.</p>
+  <p class="sample">Federal campground data and availability: <a href="https://www.recreation.gov/">Recreation.gov</a>. Forecasts: National Weather Service.</p>
   <p class="sample" id="srcnote">Prototype: forecasts are a sample snapshot for Dec 18–20; open sites, burn bans and drive times are sample or estimated. Booking links go to the official Texas State Parks or Recreation.gov sites.</p>
   <section class="how" id="how">
     <div><h3>Weather, piece by piece</h3><p>Rain, overnight lows with wind chill, wind, daytime comfort and clear skies each get their own score, weighted for your camper type.</p></div>
@@ -213,10 +214,13 @@ function run(){
   else if(Object.keys(ZIPS).length)$('note').textContent=(/^\d{5}$/.test(z)?z+" isn't a Texas zip code we know.":'Enter a 5-digit Texas zip code.')+' Showing results near '+home[0]+'.';
   if(zz)savePrefs();
   const hrs=+$('hrs').value,type=$('camper').value,noBan=$('ban').checked,dark=$('dark').checked;
-  rows=P.map(p=>{const d=miles(home[1],home[2],p.lon,p.lat),h=d*1.25/55,ws=weather(p.w,type),av=avail(p.sites),lk=(5-p.pop)/4*100;
-    let s=.45*ws+.35*av+.20*lk;return {...p,h,ws,score:Math.round(s),full:p.sites===0}})
+  rows=P.map(p=>{const d=miles(home[1],home[2],p.lon,p.lat),h=d*1.25/55,ws=weather(p.w,type),lk=(5-p.pop)/4*100;
+    // Real availability (federal campgrounds) counts toward the score; without it, score on weather and the lesser-known boost only.
+    const av=p.real?(p.sites>0?avail(p.sites):p.fcfs?50:0):null;
+    const s=av==null?(.45*ws+.20*lk)/.65:.45*ws+.35*av+.20*lk;
+    return {...p,h,ws,score:Math.round(s),full:!!p.real&&p.sites===0&&!p.fcfs}})
    .filter(p=>p.h<=hrs&&(!noBan||!p.ban)&&(!dark||p.dark))
-   .sort((a,b)=>(a.full-b.full)||(b.score-a.score)||(b.sites-a.sites));
+   .sort((a,b)=>(a.full-b.full)||(b.score-a.score)||((b.sites||0)-(a.sites||0)));
   badges();list();outlook(type);draw();
 }
 
@@ -225,7 +229,7 @@ function badges(){
   if(!open.length)return;
   const pick=(f,label)=>{const best=open.reduce((a,b)=>f(b)>f(a)?b:a);best.bd.push(label)};
   if(open.length>2){pick(p=>-p.w.rain-p.w.ovr,'Driest nearby');pick(p=>Math.min(...p.w.lo),'Warmest night nearby');pick(p=>-p.w.gust,'Calmest winds');pick(p=>-p.h,'Closest pick')}
-  rows.forEach(p=>{if(p.dark)p.bd.unshift('Dark Sky Park');if(p.pop<=2&&!p.full)p.bd.unshift('Hidden gem');if(p.sites>0&&p.sites<=3)p.bd.push('Only '+p.sites+' left');if(p.ban)p.bd.push('Burn ban in '+titleCounty(p.county)+' County');});
+  rows.forEach(p=>{if(p.dark)p.bd.unshift('Dark Sky Park');if(p.pop<=2&&!p.full)p.bd.unshift('Hidden gem');if(p.real&&p.sites>0&&p.sites<=3)p.bd.push('Only '+p.sites+' left');if(p.ban)p.bd.push('Burn ban in '+titleCounty(p.county)+' County');});
 }
 
 function list(){
@@ -235,9 +239,9 @@ function list(){
     return '<article class="card" data-id="'+p.id+'"><div class="sc" style="background:'+t.bg+';color:'+t.fg+'">'+(p.full?'–':p.score)+'<small>Score</small></div>'
     +'<div class="body"><div class="t"><h3><button type="button" data-pick="'+p.id+'">'+esc(p.name)+'</button></h3>'
     +'<span class="tag" style="background:'+rg.c+';color:'+rg.f+'">'+rg.n+'</span><span class="op">'+(TYPES[p.type]||(p.corps?'Army COE campground':/Natural Area/.test(p.name)?'State Natural Area':'Texas State Park'))+'</span></div>'
-    +'<div class="w"><b>'+tier(p.ws,false).n+' weather</b><span>'+fmtH(p.h)+'</span><span>Rain '+p.w.rain+'%</span><span>Low '+lo+'° (feels '+chill(lo,p.w.wind??p.w.gust*.6)+'°)</span><span>Wind '+p.w.gust+' mph</span><b>'+(p.full?'Full':p.sites+' sites open')+'</b></div>'
+    +'<div class="w"><b>'+tier(p.ws,false).n+' weather</b><span>'+fmtH(p.h)+'</span><span>Rain '+p.w.rain+'%</span><span>Low '+lo+'° (feels '+chill(lo,p.w.wind??p.w.gust*.6)+'°)</span><span>Wind '+p.w.gust+' mph</span><b>'+(p.full?'Full for Fri–Sat':!p.real?'Availability: check booking site':p.sites>0?p.sites+' sites open Fri–Sat':'First-come sites open')+'</b></div>'
     +'<div class="b">'+p.bd.slice(0,3).map(x=>'<span>'+esc(x)+'</span>').join('')+'<span style="background:transparent;color:var(--muted);padding:2px 0">'+esc(p.hi)+'</span></div></div>'
-    +'<a class="book'+(p.full?' watch':'')+'" href="'+esc(p.book||(p.corps?'https://www.recreation.gov/':'https://texasstateparks.reserveamerica.com/'))+'">'+(p.full?'Check':'Book')+'</a></article>'}).join('');
+    +'<a class="book'+(p.full?' watch':'')+'" href="'+esc(p.book||(p.corps?'https://www.recreation.gov/':'https://texasstateparks.reserveamerica.com/'))+'">'+(p.full?'Check':p.real?'Book':'Check & book')+'</a></article>'}).join('');
 }
 
 function outlook(type){
@@ -337,11 +341,13 @@ async function boot(){
   let n=0;P.forEach(p=>{const x=L&&L.parks&&L.parks[p.id];if(live(x)){p.w=fromLive(x);p.live=1;n++}else p.w=wx(p)});
   const pending=n?P.length-n:0;
   const BAN=L&&L.bans&&Array.isArray(L.bans.counties)?new Set(L.bans.counties.map(c=>c.toUpperCase())):null;
-  P.forEach(p=>{p.ban=BAN?BAN.has(String(p.county||'').toUpperCase()):false});
+  P.forEach(p=>{p.ban=BAN?BAN.has(String(p.county||'').toUpperCase()):false;
+    const a=L&&L.avail&&L.avail[p.id];p.real=!!a;p.sites=a?a.both:null;p.fcfs=a?a.fcfs:0});
+  const nAvail=P.filter(p=>p.real).length;
   if(n)P=P.filter(p=>p.live); // with real forecasts available, don't mix in stand-in weather
   if(L&&n){$('dates').options[0].textContent=L.weekend;
     const t=new Date(L.updated).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'numeric',minute:'2-digit'});
-    $('srcnote').textContent='Forecasts from the National Weather Service, updated '+t+'.'+(pending?' '+pending+' more parks will appear as their forecasts load.':'')+(BAN?' Burn bans from the Texas A&M Forest Service, as of '+(L.bans.asOf||'today')+'.':'')+' Open sites are still sample data; drive times are estimates.'}
+    $('srcnote').textContent='Forecasts from the National Weather Service, updated '+t+'.'+(pending?' '+pending+' more parks will appear as their forecasts load.':'')+(BAN?' Burn bans from the Texas A&M Forest Service, as of '+(L.bans.asOf||'today')+'.':'')+(nAvail?' Open sites for '+nAvail+' federal campgrounds from Recreation.gov; for other parks, check availability on the booking site.':'')+' Drive times are estimates.'}
   try{run();if(rows[0])setActive(rows[0].id)}catch(e){$('otext').textContent='Something went wrong showing results. Try reloading.';console.error(e)}
 }
 boot();

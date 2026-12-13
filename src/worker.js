@@ -4,9 +4,12 @@
 import curated from '../public/parks.json';
 import { weekendWindow, summarize } from './weather.js';
 import { TPWD_CAMPGROUNDS_URL, buildParkList, ridbUrl, RIDB_PAGE, ridbParks, mergeFederal } from './parks.js';
+import { weekendNights, monthUrls, facilityId, summarizeAvailability } from './availability.js';
 import { BURN_BAN_FEED, BURN_BAN_PAGE, COUNTIES_URL, decodeFeed, parseBurnBans, countyIndex, countyOf, nearestCounty } from './bans.js';
 
-const BANS_MAX_AGE = 6 * 3600e3; // check the burn ban feed every 6 hours
+const BANS_MAX_AGE = 6 * 3600e3;   // check the burn ban feed every 6 hours
+const WX_MAX_AGE = 3 * 3600e3;     // refresh each park's forecast every 3 hours
+const AVAIL_MAX_AGE = 12 * 3600e3; // check each federal campground's availability about twice a day
 
 const PARKS_MAX_AGE = 7 * 24 * 3600e3; // rebuild the park list weekly
 
@@ -49,6 +52,7 @@ export default {
         parkListBuilt: built,
         federalCampgrounds: (await env.WX.get('parks', { type: 'json' }))?.federalCount ?? 0,
         parksWithCounty: parks.filter(p => p.county).length,
+        availabilityChecked: Object.keys(data?.avail || {}).length,
         burnBans: data?.bans ? { asOf: data.bans.asOf, counties: data.bans.counties.length, checked: data.bans.fetched } : null,
         federalNote: env.RIDB_KEY ? undefined : 'Add a RIDB_KEY secret to include Army COE, national forest and national park campgrounds.',
         weekend: data?.weekend, updated: data?.updated,
@@ -140,12 +144,15 @@ async function refresh(env, { rebuildParks = false } = {}) {
   if (data.weekend !== win.label) {   // a new weekend: start fresh
     data.weekend = win.label;
     data.parks = {};
+    data.avail = {};
   }
+  data.avail ||= {};
   data.parks ||= {};
   // Drop parks no longer on the list.
   const ids = new Set(parks.map(p => p.id));
   for (const k of Object.keys(data.parks)) if (!ids.has(k)) delete data.parks[k];
   for (const k of Object.keys(data.grids)) if (!ids.has(k)) delete data.grids[k];
+  for (const k of Object.keys(data.avail)) if (!ids.has(k)) delete data.avail[k];
 
   if (parkInfo.error) data.errors = [...(data.errors || []), `${new Date().toISOString()} park list: ${parkInfo.error}`].slice(-20);
 
@@ -168,6 +175,8 @@ async function refresh(env, { rebuildParks = false } = {}) {
   let updated = 0;
   for (let n = 0; n < parks.length && budget > 0; n++) {
     const park = parks[i % parks.length];
+    const prev = data.parks[park.id];
+    if (prev && Date.now() - Date.parse(prev.at) < WX_MAX_AGE) { i++; continue; } // still fresh
     try {
       let gridUrl = data.grids[park.id];
       if (!gridUrl) {                  // first time only: find the park's forecast grid square
@@ -193,6 +202,29 @@ async function refresh(env, { rebuildParks = false } = {}) {
   }
 
   data.cursor = i % parks.length;
+
+  // Federal campground availability, oldest checks first, with whatever requests are left.
+  const nights = weekendNights(win);
+  const fed = parks.map(p => ({ p, fid: facilityId(p) })).filter(x => x.fid)
+    .filter(x => !data.avail[x.p.id] || Date.now() - Date.parse(data.avail[x.p.id].at) > AVAIL_MAX_AGE)
+    .sort((a, b) => (data.avail[a.p.id]?.at || '').localeCompare(data.avail[b.p.id]?.at || ''));
+  for (const { p, fid } of fed) {
+    const urls = monthUrls(fid, nights);
+    if (budget < urls.length) break;
+    try {
+      const months = [];
+      for (const u of urls) {
+        const r = await fetch(u, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } });
+        budget--;
+        if (!r.ok) throw new Error(`${r.status} from Recreation.gov availability`);
+        months.push(await r.json());
+      }
+      data.avail[p.id] = { ...summarizeAvailability(months, nights), at: new Date().toISOString() };
+    } catch (err) {
+      data.errors = [...(data.errors || []), `${new Date().toISOString()} availability ${p.id}: ${err.message}`].slice(-20);
+      if (/^(403|429)/.test(err.message)) break; // being refused or rate limited: stop for this run
+    }
+  }
   data.updated = new Date().toISOString();
   await env.WX.put('weekend', JSON.stringify(data)); // one write per run keeps us inside the free KV limits
   return { weekend: data.weekend, updated, parksWithForecast: Object.keys(data.parks).length, parksTotal: parks.length };

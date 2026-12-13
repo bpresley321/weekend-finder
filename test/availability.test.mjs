@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { weekendNights, monthUrls, facilityId, summarizeAvailability } from '../src/availability.js';
+import { weekendWindow } from '../src/weather.js';
+
+test('weekend nights and month requests', () => {
+  const nights = weekendNights(weekendWindow(new Date('2026-12-16T18:00:00Z')));
+  assert.deepEqual(nights, ['2026-12-18', '2026-12-19']);
+  assert.equal(monthUrls('232718', nights).length, 1);
+  assert.equal(monthUrls('1', ['2027-04-30', '2027-05-01']).length, 2);   // weekend spanning two months
+  assert.match(monthUrls('232718', nights)[0], /campground\/232718\/month\?start_date=2026-12-01T00%3A00%3A00\.000Z$/);
+});
+
+test('facility ids from park records', () => {
+  assert.equal(facilityId({ id: 'ridb-232718' }), '232718');
+  assert.equal(facilityId({ id: 'tp', book: 'https://www.recreation.gov/camping/campgrounds/232718' }), '232718');
+  assert.equal(facilityId({ id: 'colorado-bend' }), null);
+});
+
+test('counts sites open both nights, either night, and first-come', () => {
+  const site = (type, fri, sat) => ({ campsite_type: type, availabilities: { '2026-12-18T00:00:00Z': fri, '2026-12-19T00:00:00Z': sat } });
+  const mo = { campsites: {
+    a: site('STANDARD ELECTRIC', 'Available', 'Available'),
+    b: site('STANDARD ELECTRIC', 'Available', 'Reserved'),
+    c: site('TENT ONLY NONELECTRIC', 'Reserved', 'Reserved'),
+    d: site('WALK TO', 'Open', 'Open'),
+    e: site('GROUP STANDARD AREA', 'Available', 'Available'),
+    f: site('MANAGEMENT', 'Available', 'Available')
+  } };
+  assert.deepEqual(summarizeAvailability([mo], ['2026-12-18', '2026-12-19']), { both: 1, any: 2, fcfs: 1, total: 4 });
+});
