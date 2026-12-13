@@ -12,7 +12,7 @@ binding = "ASSETS"
 # then paste the id it prints below.
 [[kv_namespaces]]
 binding = "WX"
-id = "PASTE_YOUR_KV_NAMESPACE_ID_HERE"
+id = "9d328891df304179899dfb69a4eff051"
 
 # Refresh forecasts every 15 minutes. Each run updates a batch of parks,
 # so every park is refreshed roughly every 30 minutes on the free plan.
