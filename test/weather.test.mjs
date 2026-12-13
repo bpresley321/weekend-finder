@@ -2,9 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { weekendWindow, summarize, hourly, chicagoOffset } from '../src/weather.js';
 
-test('weekend window on a Sunday afternoon is the current weekend', () => {
+test('on a Sunday, look ahead to next weekend', () => {
   const w = weekendWindow(new Date('2026-12-13T21:00:00Z')); // Sun Dec 13, 3 p.m. Chicago
-  assert.equal(w.label, 'Fri Dec 11 – Sun Dec 13');
+  assert.equal(w.label, 'Fri Dec 18 – Sun Dec 20');
+});
+
+test('on a Saturday, plan for the current weekend', () => {
+  const w = weekendWindow(new Date('2026-12-19T18:00:00Z')); // Sat Dec 19
+  assert.equal(w.label, 'Fri Dec 18 – Sun Dec 20');
 });
 
 test('weekend window on a Wednesday is the coming weekend, in Chicago time', () => {

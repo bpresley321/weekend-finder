@@ -55,11 +55,11 @@ function chicagoDate(date) {
 }
 
 // The weekend we're planning for, in Chicago time.
-// Monday through Thursday: the coming Friday–Sunday. Friday through Sunday: the current one.
+// Sunday through Thursday: the coming Friday–Sunday. Friday and Saturday: the current one.
 export function weekendWindow(now = new Date()) {
   const { y, m, d, wd } = chicagoDate(now);
   const dow = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[wd];
-  const toFri = dow === 0 ? -2 : dow === 6 ? -1 : 5 - dow;
+  const toFri = dow === 6 ? -1 : 5 - dow; // Sunday (0) looks ahead 5 days
   const fri = Date.UTC(y, m - 1, d + toFri); // Friday's date, as a UTC midnight
   // Local Chicago clock time on Friday + dayOff, as a UTC timestamp.
   const at = (dayOff, hour) => {
