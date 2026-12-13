@@ -8,6 +8,20 @@ export const COUNTIES_URL =
   'https://twcgis.tamu.edu/arcgis/rest/services/FireDanger/FireDangerMaps/MapServer/0/query' +
   '?where=1%3D1&outFields=NAME,STATE_NAME&returnGeometry=true&outSR=4326&maxAllowableOffset=0.003&f=json';
 
+// The feed is sent as UTF-16 (a byte-order mark, then two bytes per character). Turn raw bytes into text.
+export function decodeFeed(buffer) {
+  const b = new Uint8Array(buffer);
+  const utf16 = (le, start) => {
+    let out = '';
+    for (let i = start; i + 1 < b.length; i += 2) out += String.fromCharCode(le ? b[i] | (b[i + 1] << 8) : (b[i] << 8) | b[i + 1]);
+    return out;
+  };
+  if (b[0] === 0xFF && b[1] === 0xFE) return utf16(true, 2);
+  if (b[0] === 0xFE && b[1] === 0xFF) return utf16(false, 2);
+  if (b.length > 3 && b[1] === 0 && b[3] === 0) return utf16(true, 0);    // UTF-16LE without a mark
+  return new TextDecoder('utf-8').decode(b);
+}
+
 const decode = s => s
   .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");

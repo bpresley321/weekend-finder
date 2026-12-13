@@ -4,7 +4,7 @@
 import curated from '../public/parks.json';
 import { weekendWindow, summarize } from './weather.js';
 import { TPWD_CAMPGROUNDS_URL, buildParkList, ridbUrl, RIDB_PAGE, ridbParks, mergeFederal } from './parks.js';
-import { BURN_BAN_FEED, BURN_BAN_PAGE, COUNTIES_URL, parseBurnBans, countyIndex, countyOf, nearestCounty } from './bans.js';
+import { BURN_BAN_FEED, BURN_BAN_PAGE, COUNTIES_URL, decodeFeed, parseBurnBans, countyIndex, countyOf, nearestCounty } from './bans.js';
 
 const BANS_MAX_AGE = 6 * 3600e3; // check the burn ban feed every 6 hours
 
@@ -154,7 +154,7 @@ async function refresh(env, { rebuildParks = false } = {}) {
       const r = await fetch(BURN_BAN_FEED, { headers: { 'User-Agent': USER_AGENT } });
       budget--;
       if (!r.ok) throw new Error(`${r.status} from the burn ban feed`);
-      data.bans = { ...parseBurnBans(await r.text()), fetched: new Date().toISOString(), source: BURN_BAN_PAGE };
+      data.bans = { ...parseBurnBans(decodeFeed(await r.arrayBuffer())), fetched: new Date().toISOString(), source: BURN_BAN_PAGE };
     } catch (err) {
       data.errors = [...(data.errors || []), `${new Date().toISOString()} burn bans: ${err.message}`].slice(-20);
     }

@@ -45,3 +45,16 @@ test('reads escaped HTML and lists outside the description', () => {
 test('explains what it received when the list is missing', () => {
   assert.throws(() => parseBurnBans('<html><body>Access denied</body></html>'), /starting: <html><body>Access denied/);
 });
+
+import { decodeFeed } from '../src/bans.js';
+
+test('reads the feed as the server sends it: UTF-16 with a byte-order mark', () => {
+  const xml = "<?xml version='1.0' encoding='utf-16'?> " + FEED.replace(/^<\?xml[^>]*\?>/, '');
+  const bytes = new Uint8Array(2 + xml.length * 2);
+  bytes[0] = 0xFF; bytes[1] = 0xFE;
+  for (let i = 0; i < xml.length; i++) { bytes[2 + i * 2] = xml.charCodeAt(i) & 255; bytes[3 + i * 2] = xml.charCodeAt(i) >> 8; }
+  const b = parseBurnBans(decodeFeed(bytes.buffer));
+  assert.equal(b.counties.length, 79);
+  assert.equal(b.asOf, '12/11/2026 4:00:27 PM');
+  assert.equal(decodeFeed(new TextEncoder().encode(FEED).buffer).length, FEED.length); // plain UTF-8 still works
+});
