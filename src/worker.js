@@ -2,6 +2,7 @@
 // forecasts for every park and stores one weekend summary file in Workers KV.
 
 import curated from '../public/parks.json';
+import federalExport from '../public/federal-campgrounds.json'; // weekly, from Recreation.gov's full export (GitHub Action)
 import { weekendWindow, summarize } from './weather.js';
 import { TPWD_CAMPGROUNDS_URL, buildParkList, ridbUrl, RIDB_PAGE, ridbParks, mergeFederal, geoTiles, ridbGeoUrl, slimFacility } from './parks.js';
 import { weekendNights, monthUrls, facilityId, summarizeAvailability } from './availability.js';
@@ -128,8 +129,13 @@ async function getParks(env, { build = true, force = false } = {}) {
     let list = buildParkList(body.features, curated);
     if (list.length < 40) throw new Error(`only ${list.length} parks in the state layer`);
     let requests = 1, federalError = null, federalCount = 0, ridbInfo = null;
-    // Federal campgrounds (Army COE, national forests, national parks) when a Recreation.gov key is set.
-    if (env.RIDB_KEY) {
+    // Federal campgrounds: prefer the weekly full-export file; fall back to the RIDB API.
+    const useExport = Array.isArray(federalExport) && federalExport.length >= 50;
+    if (useExport) {
+      const federal = ridbParks(federalExport, curated);
+      ridbInfo = { source: 'full export', exportCampgrounds: federalExport.length };
+      if (federal.length) list = mergeFederal(list, federal, curated);
+    } else if (env.RIDB_KEY) {
       try {
         const facilities = [];
         let total = Infinity;
@@ -167,7 +173,7 @@ async function getParks(env, { build = true, force = false } = {}) {
     federalCount = list.filter(p => p.type && !['state', 'sna'].includes(p.type) && p.book?.includes('/campgrounds/')).length;
     const record = { built: new Date().toISOString(), list, federalCount, federalError, counties, ridbInfo };
     await env.WX.put('parks', JSON.stringify(record));
-    if (env.RIDB_KEY) await env.WX.put('ridbSweep', JSON.stringify({ started: record.built, tile: 0, offset: 0, facilities: {} }));
+    if (env.RIDB_KEY && !useExport) await env.WX.put('ridbSweep', JSON.stringify({ started: record.built, tile: 0, offset: 0, facilities: {} }));
     return { ...record, rebuilt: true, requests, error: federalError || undefined };
   } catch (err) {
     const fallback = stored || { list: curated, built: null };

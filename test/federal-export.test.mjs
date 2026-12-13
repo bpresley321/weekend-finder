@@ -1,0 +1,29 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseCsv, agencyFor, buildFederal } from '../scripts/build-federal.mjs';
+import { countyIndex } from '../src/bans.js';
+
+test('CSV parser handles quotes, commas and line breaks', () => {
+  const rows = parseCsv('﻿FacilityID,FacilityName,FacilityDescription\r\n1,"AIRPORT PARK","Lake, ""Waco""\nline two"\n2,HOLIDAY,plain\n');
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].FacilityDescription, 'Lake, "Waco"\nline two');
+  assert.equal(rows[1].FacilityName, 'HOLIDAY');
+});
+
+test('builds the Texas campground list with agencies and counties', () => {
+  const orgs = [
+    { OrgID: '130', OrgName: 'US Army Corps of Engineers', OrgAbbrevName: 'USACE', OrgParentID: '' },
+    { OrgID: '1301', OrgName: 'Fort Worth District', OrgAbbrevName: '', OrgParentID: '130' },
+    { OrgID: '131', OrgName: 'USDA Forest Service', OrgAbbrevName: 'USFS', OrgParentID: '' }
+  ];
+  assert.equal(agencyFor('1301', new Map(orgs.map(o => [o.OrgID, o]))), 'coe');
+  const idx = countyIndex([{ attributes: { NAME: 'McLennan', STATE_NAME: 'Texas' }, geometry: { rings: [[[-97.6, 31.2], [-96.8, 31.2], [-96.8, 31.9], [-97.6, 31.9], [-97.6, 31.2]]] } }]);
+  const fac = [
+    { FacilityID: '232511', FacilityName: 'AIRPORT PARK', FacilityTypeDescription: 'Campground', FacilityLatitude: '31.6102', FacilityLongitude: '-97.2366', ParentOrgID: '1301', Reservable: 'true', Enabled: 'true' },
+    { FacilityID: '9', FacilityName: 'BOAT RAMP', FacilityTypeDescription: 'Facility', FacilityLatitude: '31.6', FacilityLongitude: '-97.2', ParentOrgID: '1301' },
+    { FacilityID: '8', FacilityName: 'NEW MEXICO CAMP', FacilityTypeDescription: 'Campground', FacilityLatitude: '34.8', FacilityLongitude: '-106.3', ParentOrgID: '131' }
+  ];
+  const list = buildFederal(fac, orgs, idx);
+  assert.equal(list.length, 1);
+  assert.deepEqual([list[0].FacilityID, list[0].agency, list[0].county, list[0].Reservable], ['232511', 'coe', 'MCLENNAN', true]);
+});

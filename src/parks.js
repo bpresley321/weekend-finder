@@ -108,6 +108,7 @@ const TYPE_POP = { coe: 2, usfs: 2, nps: 5, fws: 2, blm: 2, fed: 3 };
 
 // Which agency runs a facility, from its organization record or name.
 export function agencyOf(f) {
+  if (f.agency) return f.agency; // already labeled (from the full export)
   const org = (f.ORGANIZATION || []).map(o => `${o.OrgAbbrevName || ''} ${o.OrgName || ''}`).join(' ');
   const s = `${org} ${f.FacilityName || ''}`.toLowerCase();
   if (/usace|corps of engineers/.test(s)) return 'coe';
