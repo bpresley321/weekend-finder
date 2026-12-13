@@ -27,7 +27,7 @@ export default {
       return json(pub, 200, { 'Cache-Control': 'public, max-age=300' });
     }
 
-    // Manual refresh for testing: /api/refresh?key=YOUR_REFRESH_KEY
+    // Manual refresh: /api/refresh?key=YOUR_REFRESH_KEY  (add &rebuild to also rebuild the park list now)
     if (url.pathname === '/api/parks') {
       const { list } = await getParks(env, { build: false });
       return json(list, 200, { 'Cache-Control': 'public, max-age=3600' });
@@ -35,7 +35,7 @@ export default {
 
     if (url.pathname === '/api/refresh') {
       if (!env.REFRESH_KEY || url.searchParams.get('key') !== env.REFRESH_KEY) return json({ error: 'Not allowed' }, 403);
-      const result = await refresh(env);
+      const result = await refresh(env, { rebuildParks: url.searchParams.has('rebuild') });
       return json(result);
     }
 
@@ -66,10 +66,10 @@ async function nws(url) {
 
 // The park list: built from Texas Parks and Wildlife's campground layer, stored in KV,
 // rebuilt weekly. Falls back to the curated list if the state's service is unavailable.
-async function getParks(env, { build = true } = {}) {
+async function getParks(env, { build = true, force = false } = {}) {
   const stored = await env.WX.get('parks', { type: 'json' });
   const fresh = stored && Date.now() - Date.parse(stored.built) < PARKS_MAX_AGE;
-  if (fresh || (!build && stored)) return { ...stored, rebuilt: false };
+  if (!force && (fresh || (!build && stored))) return { ...stored, rebuilt: false };
   if (!build) return { list: curated, built: null, rebuilt: false };
   try {
     const res = await fetch(TPWD_CAMPGROUNDS_URL, { headers: { 'User-Agent': USER_AGENT } });
@@ -86,9 +86,9 @@ async function getParks(env, { build = true } = {}) {
   }
 }
 
-async function refresh(env) {
+async function refresh(env, { rebuildParks = false } = {}) {
   const win = weekendWindow();
-  const parkInfo = await getParks(env);
+  const parkInfo = await getParks(env, { force: rebuildParks });
   const parks = parkInfo.list;
   const data = (await env.WX.get('weekend', { type: 'json' })) || {};
   data.grids ||= {};
