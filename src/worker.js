@@ -1,8 +1,11 @@
 // Weekend Finder: serves the site, and on a timer fetches National Weather Service
 // forecasts for every park and stores one weekend summary file in Workers KV.
 
-import parks from '../public/parks.json';
+import curated from '../public/parks.json';
 import { weekendWindow, summarize } from './weather.js';
+import { TPWD_CAMPGROUNDS_URL, buildParkList } from './parks.js';
+
+const PARKS_MAX_AGE = 7 * 24 * 3600e3; // rebuild the park list weekly
 
 // The NWS asks every app to identify itself with a contact. Put your own email here.
 // TODO before going public: replace the email with the site's URL (owner doesn't want their email public).
@@ -25,6 +28,11 @@ export default {
     }
 
     // Manual refresh for testing: /api/refresh?key=YOUR_REFRESH_KEY
+    if (url.pathname === '/api/parks') {
+      const { list } = await getParks(env, { build: false });
+      return json(list, 200, { 'Cache-Control': 'public, max-age=3600' });
+    }
+
     if (url.pathname === '/api/refresh') {
       if (!env.REFRESH_KEY || url.searchParams.get('key') !== env.REFRESH_KEY) return json({ error: 'Not allowed' }, 403);
       const result = await refresh(env);
@@ -33,7 +41,9 @@ export default {
 
     if (url.pathname === '/api/status') {
       const data = await env.WX.get('weekend', { type: 'json' });
+      const { list: parks, built } = await getParks(env, { build: false });
       return json({
+        parkListBuilt: built,
         weekend: data?.weekend, updated: data?.updated,
         parksWithForecast: data ? Object.keys(data.parks || {}).length : 0,
         parksTotal: parks.length, recentErrors: data?.errors || []
@@ -54,8 +64,32 @@ async function nws(url) {
   return res.json();
 }
 
+// The park list: built from Texas Parks and Wildlife's campground layer, stored in KV,
+// rebuilt weekly. Falls back to the curated list if the state's service is unavailable.
+async function getParks(env, { build = true } = {}) {
+  const stored = await env.WX.get('parks', { type: 'json' });
+  const fresh = stored && Date.now() - Date.parse(stored.built) < PARKS_MAX_AGE;
+  if (fresh || (!build && stored)) return { ...stored, rebuilt: false };
+  if (!build) return { list: curated, built: null, rebuilt: false };
+  try {
+    const res = await fetch(TPWD_CAMPGROUNDS_URL, { headers: { 'User-Agent': USER_AGENT } });
+    if (!res.ok) throw new Error(`${res.status} from Texas Parks and Wildlife`);
+    const body = await res.json();
+    const list = buildParkList(body.features, curated);
+    if (list.length < 40) throw new Error(`only ${list.length} parks in the state layer`);
+    const record = { built: new Date().toISOString(), list };
+    await env.WX.put('parks', JSON.stringify(record));
+    return { ...record, rebuilt: true };
+  } catch (err) {
+    const fallback = stored || { list: curated, built: null };
+    return { ...fallback, rebuilt: true, error: err.message };
+  }
+}
+
 async function refresh(env) {
   const win = weekendWindow();
+  const parkInfo = await getParks(env);
+  const parks = parkInfo.list;
   const data = (await env.WX.get('weekend', { type: 'json' })) || {};
   data.grids ||= {};
   if (data.weekend !== win.label) {   // a new weekend: start fresh
@@ -63,8 +97,14 @@ async function refresh(env) {
     data.parks = {};
   }
   data.parks ||= {};
+  // Drop parks no longer on the list.
+  const ids = new Set(parks.map(p => p.id));
+  for (const k of Object.keys(data.parks)) if (!ids.has(k)) delete data.parks[k];
+  for (const k of Object.keys(data.grids)) if (!ids.has(k)) delete data.grids[k];
 
-  let budget = REQUESTS_PER_RUN;
+  if (parkInfo.error) data.errors = [...(data.errors || []), `${new Date().toISOString()} park list: ${parkInfo.error}`].slice(-20);
+
+  let budget = REQUESTS_PER_RUN - (parkInfo.rebuilt ? 1 : 0);
   let i = data.cursor || 0;
   let updated = 0;
   for (let n = 0; n < parks.length && budget > 0; n++) {

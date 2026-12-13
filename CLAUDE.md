@@ -8,11 +8,13 @@
 ## How it fits together
 - `public/` is the site (static files served by the Worker).
 - `src/worker.js` serves the site, `/api/weekend`, `/api/status`, `/api/refresh?key=...`, and runs the scheduled NWS forecast refresh (cron every 15 minutes).
-- `src/weather.js` holds the pure weather math. Run `npm test` after changing it.
+- `src/weather.js` holds the pure weather math; `src/parks.js` builds the park list. Run `npm test` after changing either.
+- The park list is rebuilt weekly from Texas Parks and Wildlife's public campground layer (KV key `parks`), merged with `public/parks.json` (curated details and Army COE parks). The page loads it from `/api/parks`.
 - Forecast data lives in the KV namespace bound as `WX` (one key: `weekend`).
 
 ## Still sample data
-- Open sites and burn bans in `public/parks.json`. Drive times are estimates.
+- Open sites and burn bans (curated parks in `public/parks.json`, generated for the rest). Drive times are estimates.
+- Popularity (for the lesser-known boost) is hand-estimated; regions for non-curated parks are approximated from location.
 
 ## Before going public
 - The owner doesn't want their email public. Before this repo is made public or the site launches publicly,

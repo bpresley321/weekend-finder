@@ -148,7 +148,7 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
 #subnote{flex-basis:100%;font-size:13px;color:var(--muted);margin:0}
 </style>
 <div class="wrap">
-  <p class="sample" id="srcnote">Prototype: about 50 parks loaded so far, not the full list; forecasts are a sample snapshot for Dec 18–20; open sites, burn bans and drive times are sample or estimated. Booking links go to the official Texas State Parks or Recreation.gov sites.</p>
+  <p class="sample" id="srcnote">Prototype: forecasts are a sample snapshot for Dec 18–20; open sites, burn bans and drive times are sample or estimated. Booking links go to the official Texas State Parks or Recreation.gov sites.</p>
   <section class="how" id="how">
     <div><h3>Weather, piece by piece</h3><p>Rain, overnight lows with wind chill, wind, daytime comfort and clear skies each get their own score, weighted for your camper type.</p></div>
     <div><h3>Open sites count</h3><p>A great forecast at a full park doesn't help. Parks with room to book rank higher.</p></div>
@@ -162,10 +162,10 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
 
 <script>
 {
-const R={hc:{n:'Hill Country',c:'#8FA36B',f:'#17200C'},pl:{n:'Prairies & Lakes',c:'#D8A657',f:'#3A2A00'},pw:{n:'Piney Woods',c:'#2F5D3A',f:'#FFFFFF'},gc:{n:'Gulf Coast',c:'#2E7D86',f:'#FFFFFF'},st:{n:'South Texas',c:'#B5533C',f:'#FFFFFF'}};
+const R={hc:{n:'Hill Country',c:'#8FA36B',f:'#17200C'},pl:{n:'Prairies & Lakes',c:'#D8A657',f:'#3A2A00'},pw:{n:'Piney Woods',c:'#2F5D3A',f:'#FFFFFF'},gc:{n:'Gulf Coast',c:'#2E7D86',f:'#FFFFFF'},st:{n:'South Texas',c:'#B5533C',f:'#FFFFFF'},bb:{n:'Big Bend Country',c:'#C67A3C',f:'#FFFFFF'},pp:{n:'Panhandle Plains',c:'#A88B5B',f:'#1F1608'}};
 let P=[];
 
-const HOMES={'78701':['Austin',-97.74,30.27],'78205':['San Antonio',-98.49,29.42],'77002':['Houston',-95.37,29.76],'75201':['Dallas',-96.80,32.78],'76102':['Fort Worth',-97.33,32.75],'76701':['Waco',-97.15,31.55],'78401':['Corpus Christi',-97.40,27.80],'75701':['Tyler',-95.30,32.35],'77801':['Bryan',-96.37,30.67]};
+const HOMES={'78701':['Austin',-97.74,30.27],'79101':['Amarillo',-101.83,35.21],'79401':['Lubbock',-101.85,33.58],'79901':['El Paso',-106.49,31.76],'79701':['Midland',-102.08,32.0],'79601':['Abilene',-99.73,32.45],'78501':['McAllen',-98.23,26.2],'76901':['San Angelo',-100.44,31.46],'78040':['Laredo',-99.5,27.53],'78205':['San Antonio',-98.49,29.42],'77002':['Houston',-95.37,29.76],'75201':['Dallas',-96.80,32.78],'76102':['Fort Worth',-97.33,32.75],'76701':['Waco',-97.15,31.55],'78401':['Corpus Christi',-97.40,27.80],'75701':['Tyler',-95.30,32.35],'77801':['Bryan',-96.37,30.67]};
 
 // Sample forecast snapshot by region: highs Fri/Sat/Sun, lows Fri/Sat nights, rain chance by day, overnight rain, gusts, cloud cover
 const BASE={hc:{hi:[56,57,60],lo:[37,36],rain:[15,0,5],ovr:10,gust:24,cloud:20},pl:{hi:[55,56,58],lo:[38,37],rain:[20,5,5],ovr:15,gust:26,cloud:30},pw:{hi:[56,55,57],lo:[37,39],rain:[30,10,10],ovr:30,gust:16,cloud:55},gc:{hi:[63,58,60],lo:[55,54],rain:[25,10,10],ovr:20,gust:17,cloud:60},st:{hi:[64,62,65],lo:[45,44],rain:[10,5,0],ovr:5,gust:18,cloud:25}};
@@ -252,8 +252,15 @@ const ROADS=[
 ['US 290',0,[[-99.77,30.49],[-98.87,30.27],[-98.41,30.28],[-97.74,30.27],[-97.3,30.3],[-96.4,30.17],[-95.37,29.76]]],
 ['US 281',0,[[-98.49,29.42],[-98.41,30.28],[-98.23,30.75],[-98.18,31.06],[-98.2,32.2]]],
 ['US 59',0,[[-97.4,27.8],[-97.0,28.8],[-96.3,29.3],[-95.37,29.76],[-95.0,30.4],[-94.73,31.34],[-94.4,32.5],[-94.05,33.43]]],
-['US 183',0,[[-97.74,30.27],[-97.85,30.65],[-98.0,31.1],[-98.23,31.5]]]];
-const CITIES=[['Dallas',-96.8,32.78],['Fort Worth',-97.33,32.75],['Austin',-97.74,30.27],['San Antonio',-98.49,29.42],['Houston',-95.37,29.76],['Waco',-97.15,31.55],['Corpus Christi',-97.4,27.8],['Tyler',-95.3,32.35],['Bryan',-96.37,30.67],['Kerrville',-99.14,30.05],['Beaumont',-94.1,30.08]];
+['US 183',0,[[-97.74,30.27],[-97.85,30.65],[-98.0,31.1],[-98.23,31.5]]],
+['I-10 W',1,[[-106.6,31.8],[-106.49,31.76],[-105.4,31.4],[-104.83,31.04]]],
+['I-40',1,[[-103.04,35.18],[-101.83,35.21],[-100.0,35.23]]],
+['I-27',1,[[-101.83,35.21],[-101.85,34.4],[-101.85,33.58]]],
+['US 83',0,[[-99.5,27.53],[-99.86,28.7],[-99.79,29.21],[-99.8,30.5],[-99.95,31.8],[-100.0,32.45],[-100.25,34.0]]],
+['US 87',0,[[-98.49,29.42],[-99.14,30.05],[-99.77,30.49],[-100.44,31.46],[-101.4,32.25],[-101.85,33.58]]],
+['US 287',0,[[-97.33,32.75],[-98.0,33.4],[-98.49,33.91],[-99.73,34.4],[-100.5,34.6],[-101.83,35.21]]],
+['US 77',0,[[-97.4,27.8],[-97.5,26.9],[-97.5,25.9]]]];
+const CITIES=[['Dallas',-96.8,32.78],['Fort Worth',-97.33,32.75],['Austin',-97.74,30.27],['San Antonio',-98.49,29.42],['Houston',-95.37,29.76],['Waco',-97.15,31.55],['Corpus Christi',-97.4,27.8],['Tyler',-95.3,32.35],['Bryan',-96.37,30.67],['Kerrville',-99.14,30.05],['Beaumont',-94.1,30.08],['Amarillo',-101.83,35.21],['Lubbock',-101.85,33.58],['El Paso',-106.49,31.76],['Midland',-102.08,32.0],['Abilene',-99.73,32.45],['San Angelo',-100.44,31.46],['Laredo',-99.5,27.53],['McAllen',-98.23,26.2],['Brownsville',-97.5,25.9],['Alpine',-103.66,30.36],['Del Rio',-100.9,29.36]];
 const NS='http://www.w3.org/2000/svg';
 const svg=$('map');
 
@@ -311,7 +318,7 @@ svg.addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key
 $('subf').addEventListener('submit',e=>{e.preventDefault();$('subnote').textContent='Thanks! Signup isn\'t connected in this prototype, so nothing was sent.'});
 const ro=new ResizeObserver(()=>draw());ro.observe(svg);
 async function boot(){
-  try{P=await (await fetch('parks.json')).json()}catch(e){$('otext').textContent='Could not load the park list.';return}
+  try{const r=await fetch('/api/parks');if(!r.ok)throw 0;P=await r.json()}catch(e){try{P=await (await fetch('parks.json')).json()}catch(e2){$('otext').textContent='Could not load the park list.';return}}
   let L=null;try{const r=await fetch('/api/weekend');if(r.ok)L=await r.json()}catch(e){}
   let n=0;P.forEach(p=>{const x=L&&L.parks&&L.parks[p.id];if(live(x)){p.w=fromLive(x);n++}else p.w=wx(p)});
   if(L&&n){$('dates').options[0].textContent=L.weekend;
