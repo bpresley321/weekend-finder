@@ -4,6 +4,9 @@
 import curated from '../public/parks.json';
 import { weekendWindow, summarize } from './weather.js';
 import { TPWD_CAMPGROUNDS_URL, buildParkList, ridbUrl, RIDB_PAGE, ridbParks, mergeFederal } from './parks.js';
+import { BURN_BAN_FEED, BURN_BAN_PAGE, COUNTIES_URL, parseBurnBans, countyIndex, countyOf } from './bans.js';
+
+const BANS_MAX_AGE = 6 * 3600e3; // check the burn ban feed every 6 hours
 
 const PARKS_MAX_AGE = 7 * 24 * 3600e3; // rebuild the park list weekly
 
@@ -45,6 +48,8 @@ export default {
       return json({
         parkListBuilt: built,
         federalCampgrounds: (await env.WX.get('parks', { type: 'json' }))?.federalCount ?? 0,
+        parksWithCounty: parks.filter(p => p.county).length,
+        burnBans: data?.bans ? { asOf: data.bans.asOf, counties: data.bans.counties.length, checked: data.bans.fetched } : null,
         federalNote: env.RIDB_KEY ? undefined : 'Add a RIDB_KEY secret to include Army COE, national forest and national park campgrounds.',
         weekend: data?.weekend, updated: data?.updated,
         parksWithForecast: data ? Object.keys(data.parks || {}).length : 0,
@@ -70,7 +75,9 @@ async function nws(url) {
 // rebuilt weekly. Falls back to the curated list if the state's service is unavailable.
 async function getParks(env, { build = true, force = false } = {}) {
   const stored = await env.WX.get('parks', { type: 'json' });
-  const fresh = stored && Date.now() - Date.parse(stored.built) < PARKS_MAX_AGE;
+  const age = stored ? Date.now() - Date.parse(stored.built) : Infinity;
+  // Weekly, or sooner (every 6 hours) if counties weren't matched last time.
+  const fresh = age < PARKS_MAX_AGE && (stored.counties || age < 6 * 3600e3);
   if (!force && (fresh || (!build && stored))) return { ...stored, rebuilt: false };
   if (!build) return { list: curated, built: null, rebuilt: false };
   try {
@@ -99,9 +106,22 @@ async function getParks(env, { build = true, force = false } = {}) {
         federalError = err.message;
       }
     }
-    const record = { built: new Date().toISOString(), list, federalCount, federalError };
+    // Match every park to its county, for burn bans.
+    let counties = false;
+    try {
+      const r = await fetch(COUNTIES_URL, { headers: { 'User-Agent': USER_AGENT } });
+      requests++;
+      if (!r.ok) throw new Error(`${r.status} from the county map`);
+      const index = countyIndex((await r.json()).features);
+      if (index.length < 200) throw new Error(`only ${index.length} counties in the county map`);
+      for (const p of list) p.county = countyOf(index, p.lon, p.lat);
+      counties = true;
+    } catch (err) {
+      federalError = [federalError, `counties: ${err.message}`].filter(Boolean).join('; ');
+    }
+    const record = { built: new Date().toISOString(), list, federalCount, federalError, counties };
     await env.WX.put('parks', JSON.stringify(record));
-    return { ...record, rebuilt: true, requests, error: federalError ? `federal campgrounds: ${federalError}` : undefined };
+    return { ...record, rebuilt: true, requests, error: federalError || undefined };
   } catch (err) {
     const fallback = stored || { list: curated, built: null };
     return { ...fallback, rebuilt: true, error: err.message };
@@ -127,6 +147,18 @@ async function refresh(env, { rebuildParks = false } = {}) {
   if (parkInfo.error) data.errors = [...(data.errors || []), `${new Date().toISOString()} park list: ${parkInfo.error}`].slice(-20);
 
   let budget = REQUESTS_PER_RUN - (parkInfo.rebuilt ? (parkInfo.requests || 1) : 0);
+
+  // County burn bans, read from the Forest Service's feed a few times a day.
+  if (!data.bans || Date.now() - Date.parse(data.bans.fetched) > BANS_MAX_AGE) {
+    try {
+      const r = await fetch(BURN_BAN_FEED, { headers: { 'User-Agent': USER_AGENT } });
+      budget--;
+      if (!r.ok) throw new Error(`${r.status} from the burn ban feed`);
+      data.bans = { ...parseBurnBans(await r.text()), fetched: new Date().toISOString(), source: BURN_BAN_PAGE };
+    } catch (err) {
+      data.errors = [...(data.errors || []), `${new Date().toISOString()} burn bans: ${err.message}`].slice(-20);
+    }
+  }
   const gridCache = new Map(); // parks that share a forecast grid square share one request
   let i = data.cursor || 0;
   let updated = 0;
