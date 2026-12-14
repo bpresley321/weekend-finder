@@ -1,4 +1,6 @@
-# Weekend Finder: notes for Claude
+# Camp This Weekend (working title; repo still weekend-finder): notes for Claude
+
+Brand: "Camp This Weekend" + "TEXAS" in small spaced capitals; logo is a tent inside a calendar page (orange header strip). Domain idea: campthisweekend.com (not bought yet).
 
 ## Hosting
 - This project is hosted on **Cloudflare** (Workers + Workers KV), not Vercel.

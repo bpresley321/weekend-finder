@@ -1,4 +1,4 @@
-// Weekend Finder: serves the site, and on a timer fetches National Weather Service
+// Camp This Weekend (working title; formerly Weekend Finder): serves the site, and on a timer fetches National Weather Service
 // forecasts for every park and stores one weekend summary file in Workers KV.
 
 import curated from '../public/parks.json';

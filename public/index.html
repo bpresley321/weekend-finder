@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Weekend Finder prototype</title>
+<title>Camp This Weekend · Texas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='3' y='6' width='34' height='31' rx='6' fill='%231F3B2D'/%3E%3Crect x='3' y='6' width='34' height='9' rx='6' fill='%23D9603B'/%3E%3Crect x='3' y='11' width='34' height='4' fill='%23D9603B'/%3E%3Crect x='11' y='2.5' width='3.5' height='8' rx='1.75' fill='%231F3B2D'/%3E%3Crect x='25.5' y='2.5' width='3.5' height='8' rx='1.75' fill='%231F3B2D'/%3E%3Cpath d='M20 18 30 32H10Z' fill='%23F4F2EC'/%3E%3Cpath d='M20 23.5 24 32H16Z' fill='%231F3B2D'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A working prototype of a Texas camping planner that ranks state parks and Army Corps campgrounds for the coming weekend by weather, open sites and how lesser-known they are. Enter a home zip code, drive time and camper type to get a ranked list beside a map with highways. Light limestone look with layered Texas ridgelines. Similar to a campsite finder or trip planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -25,17 +26,18 @@ button,input,select{font:inherit;color:inherit}
 <style>
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
 .brand{display:flex;align-items:center;gap:10px;font-family:Bitter,serif;font-weight:800;font-size:21px;color:var(--pine)}
-.brand small{font:600 12px Inter,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.brand small{font:600 12px Inter,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.16em;margin-left:2px;align-self:center;padding-top:3px}
 nav{display:flex;align-items:center;gap:22px;font-size:14px;font-weight:500}
 nav a{text-decoration:none}
 nav .in{height:40px;padding:0 18px;border-radius:20px;border:1.5px solid var(--pine);display:flex;align-items:center;font-weight:600}
 nav .in{white-space:nowrap}
 .brand{white-space:nowrap}
-@media(max-width:640px){nav .hide,.brand small{display:none}}
+@media(max-width:640px){nav .hide{display:none}}
+@media(max-width:440px){.brand small{display:none}.brand{font-size:19px;gap:8px}.brand svg{width:28px;height:28px}}
 </style>
 <div class="wrap">
 <header>
-  <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 22 10 12l5 6 5-8 10 12Z" fill="currentColor"></path><rect x="2" y="24" width="28" height="3" rx="1.5" fill="#2E7D86"></rect><circle cx="24" cy="7" r="3" fill="#D9603B"></circle></svg>Weekend Finder <small>Texas</small></div>
+  <div class="brand"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="6" width="34" height="31" rx="6" fill="currentColor"/><rect x="3" y="6" width="34" height="9" rx="6" fill="#D9603B"/><rect x="3" y="11" width="34" height="4" fill="#D9603B"/><rect x="11" y="2.5" width="3.5" height="8" rx="1.75" fill="currentColor"/><rect x="25.5" y="2.5" width="3.5" height="8" rx="1.75" fill="currentColor"/><path d="M20 18 30 32H10Z" fill="var(--bg)"/><path d="M20 23.5 24 32H16Z" fill="currentColor"/></svg>Camp This Weekend <small>Texas</small></div>
   <nav><a class="hide" href="#how">How it works</a><a class="hide" href="#pass">Season pass</a><a class="in" href="#signin">Sign in</a></nav>
 </header>
 </div>
