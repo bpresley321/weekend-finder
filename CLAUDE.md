@@ -28,7 +28,12 @@
 - The owner doesn't want their email public. Before this repo is made public or the site launches publicly,
   change `USER_AGENT` in `src/worker.js` from the email to a URL (the site's domain, or the GitHub repo link).
 
-## Open to-dos
-- Waiting on replies from Aspira and Texas Parks and Wildlife about state park availability data (requested Dec 13, 2026).
+## Scoring (in public/index.html)
+- Score = weather (0–100) + lesser-known adjustment (famous −8 … little-known +8) + open-sites adjustment
+  (6+ open +4, 3–5 open 0, 1–2 open −6, one night only −10, first-come only −4; no data 0). Above 90 it eases off by half.
+- Booked campgrounds show as Full (gray), not a score. Each card shows a "Score:" line explaining the parts.
 
+## Open to-dos
+- Once state park availability arrives, revisit how open sites are shown and weighted (state parks have far more sites than most COE campgrounds, so the open-site steps may need to be relative to size).
+- Waiting on replies from Aspira and Texas Parks and Wildlife about state park availability data (requested Dec 13, 2026).
 - The site shows only parks with a real forecast; there is no stand-in or sample weather anymore.
