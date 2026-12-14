@@ -64,6 +64,7 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
     <div class="f"><label for="zip">Home zip code</label><input id="zip" inputmode="numeric" maxlength="5" value="78701"></div>
     <div class="f"><label for="hrs">Drive time</label><select id="hrs"><option value="1">Up to 1 hour</option><option value="1.5">Up to 1.5 hours</option><option value="2">Up to 2 hours</option><option value="2.5" selected>Up to 2.5 hours</option><option value="3">Up to 3 hours</option><option value="4">Up to 4 hours</option></select></div>
     <div class="f"><label for="dates">Dates</label><select id="dates"><option>Fri Dec 18 – Sun Dec 20</option></select></div>
+    <div class="f"><label for="kind">Campgrounds</label><select id="kind"><option value="all" selected>All types</option><option value="stateall">State parks &amp; natural areas</option><option value="fedall">All federal</option><option value="coe">Army COE lakes</option><option value="usfs">National forests</option><option value="nps">National parks</option></select></div>
     <div class="f"><label for="camper">Camper type</label><select id="camper"><option value="all" selected>All campers</option><option value="tent">Tent</option><option value="rv">RV or cabin</option></select></div>
     <button class="go" type="submit">Find parks</button>
     <div class="checks"><label><input type="checkbox" id="ban">No burn ban</label><label><input type="checkbox" id="dark">Dark skies</label></div>
@@ -197,10 +198,10 @@ const $=id=>document.getElementById(id);
 let home=['Austin',-97.74,30.27],rows=[],active=null;
 
 const PREFS='wf:prefs';
-function savePrefs(){try{localStorage.setItem(PREFS,JSON.stringify({zip:$('zip').value.trim(),hrs:$('hrs').value,camper:$('camper').value,ban:$('ban').checked,dark:$('dark').checked}))}catch(e){}}
+function savePrefs(){try{localStorage.setItem(PREFS,JSON.stringify({zip:$('zip').value.trim(),hrs:$('hrs').value,camper:$('camper').value,kind:$('kind').value,ban:$('ban').checked,dark:$('dark').checked}))}catch(e){}}
 function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREFS)||'null');if(!p)return;
   if(p.zip)$('zip').value=p.zip;
-  for(const k of ['hrs','camper'])if(p[k]&&[...$(k).options].some(o=>o.value===p[k]))$(k).value=p[k];
+  for(const k of ['hrs','camper','kind'])if(p[k]&&[...$(k).options].some(o=>o.value===p[k]))$(k).value=p[k];
   $('ban').checked=!!p.ban;$('dark').checked=!!p.dark}catch(e){}}
 function run(){
   const z=$('zip').value.trim();
@@ -208,13 +209,15 @@ function run(){
   if(zz){home=[nearTown(zz[0],zz[1])||'ZIP '+z,zz[0],zz[1]];$('note').textContent=''}
   else if(Object.keys(ZIPS).length)$('note').textContent=(/^\d{5}$/.test(z)?z+" isn't a Texas zip code we know.":'Enter a 5-digit Texas zip code.')+' Showing results near '+home[0]+'.';
   if(zz)savePrefs();
-  const hrs=+$('hrs').value,type=$('camper').value,noBan=$('ban').checked,dark=$('dark').checked;
+  const hrs=+$('hrs').value,type=$('camper').value,noBan=$('ban').checked,dark=$('dark').checked,kind=$('kind').value;
+  const kindOf=p=>p.type||(p.corps?'coe':p.sna?'sna':'state');
+  const kindOk=p=>{const k=kindOf(p);return kind==='all'||(kind==='stateall'?(k==='state'||k==='sna'):kind==='fedall'?!(k==='state'||k==='sna'):k===kind)};
   rows=P.map(p=>{const d=miles(home[1],home[2],p.lon,p.lat),h=d*1.25/55,ws=weather(p.w,type),lk=(5-p.pop)/4*100;
     // Real availability (federal campgrounds) counts toward the score; without it, score on weather and the lesser-known boost only.
     const av=p.real?(p.sites>0?avail(p.sites):p.fcfs?50:0):null;
     const s=av==null?(.45*ws+.20*lk)/.65:.45*ws+.35*av+.20*lk;
     return {...p,h,ws,score:Math.round(s),full:!!p.real&&p.sites===0&&!p.fcfs}})
-   .filter(p=>p.h<=hrs&&(!noBan||!p.ban)&&(!dark||p.dark))
+   .filter(p=>p.h<=hrs&&(!noBan||!p.ban)&&(!dark||p.dark)&&kindOk(p))
    .sort((a,b)=>(a.full-b.full)||(b.score-a.score)||((b.sites||0)-(a.sites||0)));
   badges();list();outlook(type);draw();
 }
@@ -228,7 +231,7 @@ function badges(){
 }
 
 function list(){
-  $('count').textContent=rows.length+' park'+(rows.length===1?'':'s')+' within '+$('hrs').selectedOptions[0].text.replace('Up to ','');
+  $('count').textContent=rows.length+' '+({all:'park',stateall:'state park',fedall:'federal campground',coe:'Army COE campground',usfs:'national forest campground',nps:'national park campground'}[$('kind').value]||'park')+(rows.length===1?'':'s')+' within '+$('hrs').selectedOptions[0].text.replace('Up to ','');
   if(!rows.length){$('list').innerHTML='<div class="empty">No parks match. Try a longer drive time or clear a filter.</div>';return}
   $('list').innerHTML=rows.map(p=>{const t=tier(p.score,p.full),rg=R[p.r],lo=Math.min(...p.w.lo);
     return '<article class="card" data-id="'+p.id+'"><div class="sc" style="background:'+t.bg+';color:'+t.fg+'">'+(p.full?'–':p.score)+'<small>Score</small></div>'
@@ -320,7 +323,7 @@ function setActive(id,scroll){
 }
 
 $('q').addEventListener('submit',e=>{e.preventDefault();run()});
-['hrs','camper','ban','dark','dates'].forEach(i=>$(i).addEventListener('change',run));
+['hrs','camper','kind','ban','dark','dates'].forEach(i=>$(i).addEventListener('change',run));
 $('list').addEventListener('mouseover',e=>{const c=e.target.closest('.card');if(c&&c.dataset.id!==active)setActive(c.dataset.id)});
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)setActive(b.dataset.pick)});
 svg.addEventListener('click',e=>{const g=e.target.closest('.pin');if(g)setActive(g.dataset.id,true)});
