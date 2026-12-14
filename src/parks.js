@@ -32,7 +32,6 @@ export function baseKey(name) {
 }
 
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
 // Approximate Texas Parks and Wildlife travel region from location.
 export function regionFor(lon, lat) {
@@ -75,7 +74,6 @@ export function buildParkList(features, curated) {
     const lat = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     const key = baseKey(raw);
     const c = byKey.get(key);
-    const h = hash(raw);
     out.push({
       id: slug(raw.replace(/ Un$/, ' Unit')),
       name: displayName(raw),
@@ -86,8 +84,6 @@ export function buildParkList(features, curated) {
       sna: SNA.has(key),
       pop: c?.pop ?? POP[key] ?? 3,
       dark: DARK.has(key),
-      sites: c?.sites ?? (h % 13 === 0 ? 0 : 2 + (h % 12)),   // sample until we have real availability
-      ban: c?.ban ?? false,                                   // sample until we pull burn bans
       hi: c?.hi || '',
       curated: !!c
     });
@@ -155,7 +151,6 @@ export function ridbParks(facilities, curated) {
       const short = p.name.split(/ Park,|,/)[0].toLowerCase();
       return km(p.lon, p.lat, lon, lat) < 15 && name.toLowerCase().startsWith(short);
     });
-    const h = hash(String(f.FacilityID));
     out.push({
       id: c?.id || `ridb-${f.FacilityID}`,
       name: c?.name || name,
@@ -166,8 +161,6 @@ export function ridbParks(facilities, curated) {
       sna: false,
       pop: c?.pop ?? TYPE_POP[type],
       dark: false,
-      sites: c?.sites ?? (h % 13 === 0 ? 0 : 2 + (h % 12)),  // sample until we have real availability
-      ban: c?.ban ?? false,
       hi: c?.hi || '',
       book: `https://www.recreation.gov/camping/campgrounds/${f.FacilityID}`,
       curated: !!c
@@ -184,29 +177,4 @@ export function mergeFederal(stateList, federal, curated) {
   const ids = new Set(federal.map(p => p.id));
   const keep = stateList.filter(p => !p.corps || (federal.length < 20 && !ids.has(p.id)));
   return [...keep, ...federal].sort((a, b) => a.name.localeCompare(b.name));
-}
-
-// ---------- Sweep Texas by location (Recreation.gov's state filter misses many facilities) ----------
-// Overlapping circles, ~100 miles in radius, covering the state's bounding box.
-export const GEO_RADIUS = 100;
-export function geoTiles() {
-  const tiles = [];
-  for (let lat = 26.5; lat <= 36.6; lat += 2) {
-    for (let lon = -106.0; lon <= -93.4; lon += 2.3) tiles.push({ lat: +lat.toFixed(2), lon: +lon.toFixed(2) });
-  }
-  return tiles;
-}
-export const ridbGeoUrl = (t, offset) =>
-  `https://ridb.recreation.gov/api/v1/facilities?latitude=${t.lat}&longitude=${t.lon}&radius=${GEO_RADIUS}&full=true&limit=${RIDB_PAGE}&offset=${offset}`;
-
-// Keep only what we need from a facility, so the in-progress sweep stays small.
-export function slimFacility(f) {
-  return {
-    FacilityID: String(f.FacilityID),
-    FacilityName: f.FacilityName,
-    FacilityTypeDescription: f.FacilityTypeDescription,
-    FacilityLatitude: f.FacilityLatitude,
-    FacilityLongitude: f.FacilityLongitude,
-    ORGANIZATION: (f.ORGANIZATION || []).map(o => ({ OrgAbbrevName: o.OrgAbbrevName, OrgName: o.OrgName }))
-  };
 }

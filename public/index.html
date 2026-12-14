@@ -149,7 +149,7 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
 <div class="wrap">
   <p class="sample"><a href="https://tfsweb.tamu.edu/wildfire-and-other-disasters/burn-bans-and-information/">Check the Texas A&amp;M Forest Service burn ban map</a> before you build a campfire; counties can change bans at any time.</p>
   <p class="sample">Federal campground data and availability: <a href="https://www.recreation.gov/">Recreation.gov</a>. Forecasts: National Weather Service.</p>
-  <p class="sample" id="srcnote">Prototype: forecasts are a sample snapshot for Dec 18–20; open sites, burn bans and drive times are sample or estimated. Booking links go to the official Texas State Parks or Recreation.gov sites.</p>
+  <p class="sample" id="srcnote">Loading forecasts…</p>
   <section class="how" id="how">
     <div><h3>Weather, piece by piece</h3><p>Rain, overnight lows with wind chill, wind, daytime comfort and clear skies each get their own score, weighted for your camper type.</p></div>
     <div><h3>Open sites count</h3><p>A great forecast at a full park doesn't help. Parks with room to book rank higher.</p></div>
@@ -171,11 +171,6 @@ let ZIPS={};
 const TYPES={state:'Texas State Park',sna:'State Natural Area',coe:'Army COE campground',usfs:'National Forest campground',nps:'National Park campground',fws:'Wildlife Refuge campground',blm:'BLM campground',fed:'Federal campground'};
 const nearTown=(lo,la)=>{let b=null,bd=1e9;for(const t of TOWNS){const d=miles(lo,la,t[1],t[2]);if(d<bd){bd=d;b=t}}return bd<=25?b[0]:null};
 
-// Sample forecast snapshot by region: highs Fri/Sat/Sun, lows Fri/Sat nights, rain chance by day, overnight rain, gusts, cloud cover
-const BASE={hc:{hi:[56,57,60],lo:[37,36],rain:[15,0,5],ovr:10,gust:24,cloud:20},pl:{hi:[55,56,58],lo:[38,37],rain:[20,5,5],ovr:15,gust:26,cloud:30},pw:{hi:[56,55,57],lo:[37,39],rain:[30,10,10],ovr:30,gust:16,cloud:55},gc:{hi:[63,58,60],lo:[55,54],rain:[25,10,10],ovr:20,gust:17,cloud:60},st:{hi:[64,62,65],lo:[45,44],rain:[10,5,0],ovr:5,gust:18,cloud:25}};
-const hash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
-const wx=p=>{const b=BASE[p.r]||BASE.hc,h=hash(p.id),j=(k,s)=>((h>>>k)%(2*s+1))-s,la=Math.round((p.lat-30.3)*3);
-  return {hi:b.hi.map((v,i)=>v-la+j(i+1,2)),lo:b.lo.map((v,i)=>v-la+j(i+4,2)),rain:Math.max(0,Math.max(...b.rain)+j(7,5)),ovr:Math.max(0,b.ovr+j(9,5)),gust:Math.max(6,b.gust+j(11,4)),cloud:Math.min(100,Math.max(0,b.cloud+j(13,10)))}};
 const live=L=>L&&L.lo&&L.lo.every(v=>v!=null)&&L.hi&&L.hi.some(v=>v!=null);
 const fromLive=L=>{const h=L.hi.filter(v=>v!=null);return {hi:L.hi.map(v=>v??Math.max(...h)),lo:L.lo,rain:L.rain??0,ovr:L.ovr??0,gust:L.gust??L.wind??10,wind:L.wind,cloud:L.cloud??30}};
 
@@ -338,13 +333,14 @@ async function boot(){
   try{ZIPS=await (await fetch('tx-zips.json')).json()}catch(e){}
   loadPrefs();
   let L=null;try{const r=await fetch('/api/weekend');if(r.ok)L=await r.json()}catch(e){}
-  let n=0;P.forEach(p=>{const x=L&&L.parks&&L.parks[p.id];if(live(x)){p.w=fromLive(x);p.live=1;n++}else p.w=wx(p)});
-  const pending=n?P.length-n:0;
+  let n=0;P.forEach(p=>{const x=L&&L.parks&&L.parks[p.id];if(live(x)){p.w=fromLive(x);p.live=1;n++}});
+  const pending=P.length-n;
+  if(!n){$('olabel').textContent='Loading';$('otext').textContent='Forecasts are loading. Check back in a few minutes.';$('count').textContent='Parks';$('list').innerHTML='';return}
   const BAN=L&&L.bans&&Array.isArray(L.bans.counties)?new Set(L.bans.counties.map(c=>c.toUpperCase())):null;
   P.forEach(p=>{p.ban=BAN?BAN.has(String(p.county||'').toUpperCase()):false;
     const a=L&&L.avail&&L.avail[p.id];p.walkup=!!(a&&a.none);p.real=!!a&&!a.none;p.sites=p.real?a.both:null;p.fcfs=p.real?a.fcfs:0});
   const nAvail=P.filter(p=>p.real).length;
-  if(n)P=P.filter(p=>p.live); // with real forecasts available, don't mix in stand-in weather
+  P=P.filter(p=>p.live); // only parks with a real forecast
   if(L&&n){$('dates').options[0].textContent=L.weekend;
     const t=new Date(L.updated).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'numeric',minute:'2-digit'});
     $('srcnote').textContent='Forecasts from the National Weather Service, updated '+t+'.'+(pending?' '+pending+' more parks will appear as their forecasts load.':'')+(BAN?' Burn bans from the Texas A&M Forest Service, as of '+(L.bans.asOf||'today')+'.':'')+(nAvail?' Open sites for '+nAvail+' federal campgrounds from Recreation.gov; for other parks, check availability on the booking site.':'')+' Drive times are estimates.'}
