@@ -31,7 +31,10 @@
 ## Scoring (in public/index.html)
 - Score = weather (0–100) + lesser-known adjustment (famous −8 … little-known +8) + open-sites adjustment
   (6+ open +4, 3–5 open 0, 1–2 open −6, one night only −10, first-come only −4; no data 0). Above 90 it eases off by half.
-- Booked campgrounds show as Full (gray), not a score. Each card shows a "Score:" line explaining the parts.
+- Booked campgrounds show as Full (gray), not a score.
+- Cards: Weather / Sites Fri–Sat / Extras columns (one row when the list is 860px+ wide, otherwise under the park name), tinted by campground type. Each column shows what it added to the score.
+- Extras: Burn ban, "Hidden gem" only for parks marked `"gem": true` in public/parks.json (hand-picked), otherwise "Off the beaten path" for popularity 1–2; Dark skies; one "best nearby" pick; Lakeside/Riverside/Beach from name and highlight; Remote (90+ mi from a city) / Close to town (<20 mi). Max 3.
+- Federal open sites are split by kind (electric, no hookups, tent, walk-in, shelter) from Recreation.gov's campsite types.
 
 ## Open to-dos
 - Once state park availability arrives, revisit how open sites are shown and weighted (state parks have far more sites than most COE campgrounds, so the open-site steps may need to be relative to size).
