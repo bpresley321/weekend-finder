@@ -88,23 +88,42 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
 .rhead h2{font-size:22px}
 .rhead span{font-size:13px;color:var(--muted)}
 .list{display:flex;flex-direction:column;gap:12px}
-.card{display:flex;gap:16px;padding:16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);transition:border-color .15s,box-shadow .15s}
-.card.on{border-color:#2E7D86;box-shadow:0 0 0 3px rgba(46,125,134,.18)}
-.sc{width:58px;height:58px;flex:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 24px/1 Bitter,serif}
-.sc small{font:600 9px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;margin-top:3px}
-.body{flex:1;display:flex;flex-direction:column;gap:5px}
-.t{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.t h3{font:700 17px Inter,sans-serif;color:var(--ink)}
-.t button{all:unset;cursor:pointer}
-.tag{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;text-transform:uppercase}
-.op{padding:1px 7px;border-radius:6px;border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted)}
-.w{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
-.w b{color:var(--pine);font-weight:600}
-.why{font-size:12px;color:var(--muted);margin-top:4px}
-.b{display:flex;flex-wrap:wrap;gap:6px}
-.b span{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600;background:light-dark(#EEF0E4,#2A3530);color:light-dark(#3E4A23,#C9D8B4)}
-.book{align-self:center;flex:none;height:44px;padding:0 18px;border-radius:22px;background:var(--accent);color:#fff;font-size:14px;font-weight:600;text-decoration:none;display:flex;align-items:center}
+.list{container-type:inline-size}
+/* Cards line up like an invisible table: park, then Weather / Sites / Extras columns. */
+.card{--k:#6B7280;--tint:var(--card);display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--tint);border:1.5px solid var(--line);border-left:6px solid var(--k);transition:border-color .15s,box-shadow .15s}
+.card.on{border-color:#2E7D86;border-left-color:var(--k);box-shadow:0 0 0 3px rgba(46,125,134,.18)}
+.k-state{--k:#5E8C4A;--tint:light-dark(#F1F6EC,#1F2A21)}.k-sna{--k:#7A8F3E;--tint:light-dark(#F4F6E8,#232A1C)}.k-coe{--k:#3F7E95;--tint:light-dark(#EDF4F6,#1C262A)}
+.k-usfs{--k:#8A6A3F;--tint:light-dark(#F6F1E8,#2A241C)}.k-nps{--k:#A9573A;--tint:light-dark(#F8EEE9,#2C201C)}.k-fws,.k-blm,.k-fed{--k:#6B7280;--tint:light-dark(#F2F2EF,#24262A)}
+.sc{width:56px;height:56px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 22px/1 Inter,sans-serif}
+.sc small{font:600 9px Inter,sans-serif;text-transform:uppercase;letter-spacing:.05em;margin-top:3px;opacity:.85}
+.park{min-width:0}
+.park .type{display:block;font:700 11px Inter,sans-serif;color:var(--k);text-transform:uppercase;letter-spacing:.05em}
+.park h3{font:700 16px/1.25 Inter,sans-serif;color:var(--ink)}
+.park button{all:unset;cursor:pointer}
+.park .meta{font-size:13px;color:var(--muted);margin-top:2px}
+.trio{grid-column:1/-1;display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:10px;border-top:1px solid light-dark(rgba(0,0,0,.07),rgba(255,255,255,.08));padding-top:10px}
+.cell{min-width:0}
+.lab{display:block;font:700 10px Inter,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.big{font:700 15px/1.25 Inter,sans-serif;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.small{font-size:12.5px;color:var(--muted);margin-top:2px}
+.adj{font-size:11.5px;font-weight:600;color:var(--muted);margin-top:3px}
+.adj.up{color:light-dark(#0F7B3A,#7FD39A)}.adj.dn{color:light-dark(#B5533C,#F0A08A)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);max-width:100%}
+.chip.gem{background:var(--pine);color:var(--bg);border-color:var(--pine)}
+.chip.pick{border-color:#2E7D86;color:light-dark(#1F5F66,#9CC3C7)}
+.chip.warn{background:light-dark(#FBE9E5,#3A221C);color:light-dark(#9A3A22,#F0A08A);border-color:light-dark(#F1C9BE,#5A3328)}
+.book{justify-self:end;height:40px;padding:0 16px;border-radius:20px;background:var(--accent);color:#fff;font-size:14px;font-weight:600;text-decoration:none;display:flex;align-items:center;white-space:nowrap}
 .book.watch{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.cols{display:none}
+@container (min-width:860px){
+  .cols{display:grid;grid-template-columns:56px minmax(0,1.4fr) minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr) 120px;gap:14px;padding:0 22px 0 22px;font:700 11px Inter,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .card{grid-template-columns:56px minmax(0,1.4fr) minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr) 120px}
+  .trio{display:contents}.lab{display:none}
+  .book{grid-column:6;grid-row:1}
+}
+@container (max-width:430px){.book{grid-column:1/-1;grid-row:3;justify-self:stretch;justify-content:center}.trio{gap:8px}.big{font-size:14px}.small{font-size:11.5px}}
 .empty{padding:20px;border-radius:14px;background:var(--card);border:1.5px dashed var(--line);color:var(--muted)}
 .mapbox{position:sticky;top:16px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--out)}
 #map{display:block;width:100%;height:540px}
@@ -121,8 +140,8 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
 .ring{fill:none;stroke:light-dark(#111,#fff);opacity:0}
 .pin.on .ring{opacity:1}
 .pin.on text{fill:light-dark(#000,#fff)}
-@media(max-width:860px){.res{grid-template-columns:minmax(0,1fr)}.mapbox{position:relative;top:0;order:-1}#map{height:320px}}
-@media(max-width:600px){.card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px 12px;padding:14px}.sc{width:48px;height:48px;font-size:20px}.sc small{font-size:8px}.t h3{font-size:16px}.w{gap:2px 12px}.book{grid-column:2;justify-self:start;height:40px;padding:0 22px}}
+@media(max-width:1100px){.res{grid-template-columns:minmax(0,1fr)}.mapbox{position:relative;top:0;order:-1}#map{height:320px}}
+
 </style>
 <main class="wrap res">
   <section aria-label="Ranked parks">
@@ -196,11 +215,6 @@ const lkAdj=pop=>Math.round((3-(pop??3))*4);
 // No data (state parks for now) adds nothing. Booked campgrounds show as Full instead of a score.
 const avAdj=p=>!p.real||!['open','firstcome'].includes(p.avst)?0:p.sites>=6?4:p.sites>=3?0:p.sites>0?-6:p.any>0?-10:p.fcfs?-4:0;
 const sgn=n=>(n>0?'+':'−')+Math.abs(n);
-// One line under each card explaining the score.
-const whyText=p=>{const a=['Weather '+Math.round(p.ws)];
-  if(p.avA)a.push((p.sites>0?p.sites+' open':p.any>0?'one night open':'first-come')+' '+sgn(p.avA));
-  if(p.lkA)a.push((p.lkA>0?'lesser-known ':'well-known ')+sgn(p.lkA));
-  return a.join(' · ')};
 const miles=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((d-b)*r/2)**2+Math.cos(b*r)*Math.cos(d*r)*Math.sin((c-a)*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
 const fmtH=h=>{const m=Math.max(5,Math.round(h*60/5)*5);return m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')};
 const tier=(s,full)=>full?{n:'Full',bg:'#A3A3A3',fg:'#1E1E1E'}:s>=85?{n:'Great',bg:'#0F7B3A',fg:'#FFFFFF'}:s>=70?{n:'Good',bg:'#6CBF5B',fg:'#0F2A0A'}:s>=55?{n:'Fair',bg:'#F2B705',fg:'#3A2A00'}:{n:'Low',bg:'#D7263D',fg:'#FFFFFF'};
@@ -239,25 +253,58 @@ function run(){
   badges();list();outlook(type);draw();
 }
 
+// "Best nearby" picks among the results (driest, warmest night, calmest, closest).
 function badges(){
-  const open=rows.filter(p=>!p.full);rows.forEach(p=>p.bd=[]);
-  if(!open.length)return;
-  const pick=(f,label)=>{const best=open.reduce((a,b)=>f(b)>f(a)?b:a);best.bd.push(label)};
-  if(open.length>2){pick(p=>-p.w.rain-p.w.ovr,'Driest nearby');pick(p=>Math.min(...p.w.lo),'Warmest night nearby');pick(p=>-p.w.gust,'Calmest winds');pick(p=>-p.h,'Closest pick')}
-  rows.forEach(p=>{if(p.dark)p.bd.unshift('Dark Sky Park');if(p.pop<=2&&!p.full)p.bd.unshift('Hidden gem');if(p.real&&p.sites>0&&p.sites<=3)p.bd.push('Only '+p.sites+' left');if(p.ban)p.bd.push('Burn ban in '+titleCounty(p.county)+' County');});
+  const open=rows.filter(p=>!p.full);rows.forEach(p=>p.picks=[]);
+  if(open.length<3)return;
+  const pick=(f,label)=>{const best=open.reduce((a,b)=>f(b)>f(a)?b:a);best.picks.push(label)};
+  pick(p=>-p.w.rain-p.w.ovr,'Driest nearby');pick(p=>Math.min(...p.w.lo),'Warmest night');pick(p=>-p.w.gust,'Calmest winds');pick(p=>-p.h,'Closest');
 }
-
+const typeKey=p=>p.type||(p.corps?'coe':/Natural Area/.test(p.name)?'sna':'state');
+const TYPE_SHORT={state:'State park',sna:'State natural area',coe:'Army COE',usfs:'National forest',nps:'National park',fws:'Wildlife refuge',blm:'BLM',fed:'Federal'};
+const KIND={electric:'electric',standard:'no hookups',tent:'tent',walkin:'walk-in',shelter:'shelter'};
+const nearestCity=p=>Math.min(...CITIES.map(c=>miles(p.lon,p.lat,c[1],c[2])));
+// Sites column: one takeaway, one detail line.
+function sitesCell(p){
+  if(p.walkup)return['First-come','No online reservations'];
+  if(!p.real)return['Check booking site','No live data yet'];
+  if(p.avst==='booked')return['Booked','All sites reserved'];
+  if(p.avst==='unknown')return['Unavailable',"Couldn't confirm"];
+  if(p.sites>0){const k=Object.entries(p.kinds||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>n+' '+(KIND[k]||k));return[p.sites+' open',k.length?k.slice(0,3).join(' · '):'Both nights']}
+  if(p.any>0)return['One night only','Fri or Sat, not both'];
+  if(p.fcfs)return['First-come','Sites open, no reservations'];
+  return['Unavailable',"Couldn't confirm"];
+}
+// Extras column: the exceptions worth a glance, most important first.
+function extras(p){
+  const c=[];
+  if(p.ban)c.push(['warn','Burn ban']);
+  if(p.gem)c.push(['gem','Hidden gem']);
+  else if((p.pop??3)<=2)c.push(['','Off the beaten path']);
+  if(p.dark)c.push(['','Dark skies']);
+  if(p.picks&&p.picks[0])c.push(['pick',p.picks[0]]);   // at most one 'best nearby' per card
+  const t=(p.name+' '+(p.hi||'')).toLowerCase();
+  if(/lake|reservoir/.test(t))c.push(['','Lakeside']);else if(/river|creek|falls|springs/.test(t))c.push(['','Riverside']);
+  if(/beach|gulf|island|bay\b/.test(t))c.push(['','Beach']);
+  const nc=nearestCity(p);if(nc>90)c.push(['','Remote']);else if(nc<20)c.push(['','Close to town']);
+  return c.slice(0,3);
+}
+const adjLine=(n,label)=>n?'<div class="adj '+(n>0?'up':'dn')+'">'+sgn(n)+' '+label+'</div>':'';
 function list(){
   $('count').textContent=rows.length+' '+({all:'park',stateall:'state park',fedall:'federal campground',coe:'Army COE campground',usfs:'national forest campground',nps:'national park campground'}[$('kind').value]||'park')+(rows.length===1?'':'s')+' within '+$('hrs').selectedOptions[0].text.replace('Up to ','');
   if(!rows.length){$('list').innerHTML='<div class="empty">No parks match. Try a longer drive time or clear a filter.</div>';return}
-  $('list').innerHTML=rows.map(p=>{const t=tier(p.score,p.full),rg=R[p.r],lo=Math.min(...p.w.lo);
-    return '<article class="card" data-id="'+p.id+'"><div class="sc" style="background:'+t.bg+';color:'+t.fg+'">'+(p.full?'–':p.score)+'<small>Score</small></div>'
-    +'<div class="body"><div class="t"><h3><button type="button" data-pick="'+p.id+'">'+esc(p.name)+'</button></h3>'
-    +'<span class="tag" style="background:'+rg.c+';color:'+rg.f+'">'+rg.n+'</span><span class="op">'+(TYPES[p.type]||(p.corps?'Army COE campground':/Natural Area/.test(p.name)?'State Natural Area':'Texas State Park'))+'</span></div>'
-    +'<div class="w"><b>'+tier(p.ws,false).n+' weather</b><span>'+fmtH(p.h)+'</span><span>Rain '+p.w.rain+'%</span><span>Low '+lo+'° (feels '+chill(lo,p.w.wind??p.w.gust*.6)+'°)</span><span>Wind '+p.w.gust+' mph</span><b>'+esc(availText(p))+'</b></div>'
-    +(p.full?'':'<div class="why">Score: '+esc(whyText(p))+'</div>')
-    +'<div class="b">'+p.bd.slice(0,3).map(x=>'<span>'+esc(x)+'</span>').join('')+'<span style="background:transparent;color:var(--muted);padding:2px 0">'+esc(p.hi)+'</span></div></div>'
-    +'<a class="book'+(p.full?' watch':'')+'" href="'+esc(p.book||(p.corps?'https://www.recreation.gov/':'https://texasstateparks.reserveamerica.com/'))+'">'+(p.full||p.avst==='unknown'?'Check':p.walkup?'Details':p.real?'Book':'Check & book')+'</a></article>'}).join('');
+  $('list').innerHTML='<div class="cols" aria-hidden="true"><span>Score</span><span>Park</span><span>Weather</span><span>Sites Fri–Sat</span><span>Extras</span><span></span></div>'
+  +rows.map(p=>{const t=tier(p.score,p.full),wt=tier(p.ws,false),rg=R[p.r],lo=Math.min(...p.w.lo),fl=chill(lo,p.w.wind??p.w.gust*.6),k=typeKey(p),[sb,ss]=sitesCell(p),ex=extras(p);
+    return '<article class="card k-'+k+'" data-id="'+p.id+'"><div class="sc" style="background:'+t.bg+';color:'+t.fg+'">'+(p.full?'–':p.score)+'<small>'+(p.full?'Full':'Score')+'</small></div>'
+    +'<div class="park"><span class="type">'+esc(TYPE_SHORT[k]||'Campground')+'</span><h3><button type="button" data-pick="'+p.id+'">'+esc(p.name)+'</button></h3>'
+    +'<div class="meta">'+esc((rg?rg.n+' · ':'')+fmtH(p.h)+' away'+(p.hi?' · '+p.hi:''))+'</div></div>'
+    +'<a class="book'+(p.full?' watch':'')+'" href="'+esc(p.book||(p.corps?'https://www.recreation.gov/':'https://texasstateparks.reserveamerica.com/'))+'">'+(p.full||p.avst==='unknown'?'Check':p.walkup?'Details':p.real?'Book':'Check & book')+'</a>'
+    +'<div class="trio">'
+    +'<div class="cell"><span class="lab">Weather</span><div class="big"><span class="dot" style="background:'+wt.bg+'"></span>'+wt.n+'</div>'
+      +'<div class="small">'+Math.max(...p.w.hi)+'° / '+lo+'°'+(lo-fl>=3?' (feels '+fl+'°)':'')+' · '+p.w.rain+'% rain · '+p.w.gust+' mph</div><div class="adj">Weather '+Math.round(p.ws)+'</div></div>'
+    +'<div class="cell"><span class="lab">Sites Fri–Sat</span><div class="big">'+esc(sb)+'</div><div class="small">'+esc(ss)+'</div>'+adjLine(p.avA,'sites')+'</div>'
+    +'<div class="cell"><span class="lab">Extras</span><div class="chips">'+ex.map(([c,x])=>'<span class="chip '+c+'">'+esc(x)+'</span>').join('')+'</div>'+adjLine(p.lkA,p.lkA>0?'lesser-known':'well-known')+'</div>'
+    +'</div></article>'}).join('');
 }
 
 function outlook(type){
@@ -383,7 +430,7 @@ async function boot(){
   if(!n){$('olabel').textContent='Loading';$('otext').textContent='Forecasts are loading. Check back in a few minutes.';$('count').textContent='Parks';$('list').innerHTML='';return}
   const BAN=L&&L.bans&&Array.isArray(L.bans.counties)?new Set(L.bans.counties.map(c=>c.toUpperCase())):null;
   P.forEach(p=>{p.ban=BAN?BAN.has(String(p.county||'').toUpperCase()):false;
-    const a=L&&L.avail&&L.avail[p.id];p.walkup=!!(a&&a.none);p.real=!!a&&!a.none;p.sites=p.real?a.both:null;p.any=p.real?a.any:0;p.fcfs=p.real?a.fcfs:0;
+    const a=L&&L.avail&&L.avail[p.id];p.walkup=!!(a&&a.none);p.real=!!a&&!a.none;p.sites=p.real?a.both:null;p.any=p.real?a.any:0;p.fcfs=p.real?a.fcfs:0;p.kinds=p.real?a.kinds:null;
     p.avst=p.real?(a.status||(a.both||a.any?'open':a.fcfs?'firstcome':'unknown')):null});
   const nAvail=P.filter(p=>p.real).length;
   P=P.filter(p=>p.live); // only parks with a real forecast

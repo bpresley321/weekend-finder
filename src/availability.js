@@ -28,6 +28,16 @@ export function facilityId(park) {
 const INDIVIDUAL = s => !/group|management|picnic|parking|mooring|day use/i.test(s.type) &&
   !(/shelter/i.test(s.type) && !/overnight shelter/i.test(s.type)) && !/day/i.test(s.use || '');
 
+// What kind of site it is, from Recreation.gov's campsite type ("STANDARD ELECTRIC", "TENT ONLY NONELECTRIC", "WALK TO"...).
+export function siteKind(type = '') {
+  const t = type.toLowerCase();
+  if (/walk/.test(t)) return 'walkin';
+  if (/shelter|cabin|yurt/.test(t)) return 'shelter';
+  if (/tent/.test(t)) return 'tent';
+  if (/electric/.test(t) && !/nonelectric|non-electric/.test(t)) return 'electric';
+  return 'standard';
+}
+
 export function summarizeAvailability(months, nights) {
   const sites = {};
   for (const mo of months) for (const [id, s] of Object.entries(mo?.campsites || {})) {
@@ -35,11 +45,12 @@ export function summarizeAvailability(months, nights) {
     Object.assign(sites[id].av, s.availabilities || {});
   }
   let both = 0, any = 0, fcfs = 0, reserved = 0, closed = 0, total = 0;
+  const kinds = {};
   for (const s of Object.values(sites)) {
     if (!INDIVIDUAL(s)) continue;
     total++;
     const st = nights.map(d => s.av[`${d}T00:00:00Z`]);
-    if (st.every(v => v === 'Available')) both++;
+    if (st.every(v => v === 'Available')) { both++; const k = siteKind(s.type); kinds[k] = (kinds[k] || 0) + 1; }
     if (st.some(v => v === 'Available')) any++;
     if (st.some(v => v === 'Open')) fcfs++;
     if (st.some(v => v === 'Available' || v === 'Open')) continue;
@@ -48,5 +59,5 @@ export function summarizeAvailability(months, nights) {
   // What to tell people when nothing is open: booked if most sites are reserved, closed if most aren't bookable.
   const status = both || any ? 'open' : fcfs ? 'firstcome' : !total ? 'unknown'
     : reserved >= closed ? 'booked' : closed > 0 ? 'closed' : 'unknown';
-  return { both, any, fcfs, reserved, closed, total, status };
+  return { both, any, fcfs, reserved, closed, total, status, kinds };
 }

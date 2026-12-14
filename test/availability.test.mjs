@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { weekendNights, monthUrls, facilityId, summarizeAvailability } from '../src/availability.js';
+import { weekendNights, monthUrls, facilityId, summarizeAvailability, siteKind } from '../src/availability.js';
 import { weekendWindow } from '../src/weather.js';
 
 test('weekend nights and month requests', () => {
@@ -27,7 +27,7 @@ test('counts sites open both nights, either night, and first-come', () => {
     e: site('GROUP STANDARD AREA', 'Available', 'Available'),
     f: site('MANAGEMENT', 'Available', 'Available')
   } };
-  assert.deepEqual(summarizeAvailability([mo], ['2026-12-18', '2026-12-19']), { both: 1, any: 2, fcfs: 1, reserved: 1, closed: 0, total: 4, status: 'open' });
+  assert.deepEqual(summarizeAvailability([mo], ['2026-12-18', '2026-12-19']), { both: 1, any: 2, fcfs: 1, reserved: 1, closed: 0, total: 4, status: 'open', kinds: { [siteKind(Object.values(mo.campsites).find(x => Object.values(x.availabilities || {}).every(v => v === 'Available'))?.campsite_type)]: 1 } });
 });
 
 test('tells closed-for-the-season from booked', () => {
@@ -38,4 +38,15 @@ test('tells closed-for-the-season from booked', () => {
   assert.equal(summarizeAvailability([{ campsites: { ...many(3, 'Reserved', 'Reserved') } }], nights).status, 'booked');
   assert.equal(summarizeAvailability([{ campsites: { g: { campsite_type: 'GROUP STANDARD ELECTRIC', availabilities: {} } } }], nights).status, 'unknown');
   assert.equal(summarizeAvailability([{ campsites: { d: { campsite_type: 'PICNIC', type_of_use: 'Day', availabilities: {} } } }], nights).total, 0);
+});
+
+test('sorts open sites by kind', () => {
+  assert.equal(siteKind('STANDARD ELECTRIC'), 'electric');
+  assert.equal(siteKind('RV NONELECTRIC'), 'standard');
+  assert.equal(siteKind('TENT ONLY ELECTRIC'), 'tent');
+  assert.equal(siteKind('WALK TO'), 'walkin');
+  assert.equal(siteKind('OVERNIGHT SHELTER ELECTRIC'), 'shelter');
+  const av = { '2026-12-18T00:00:00Z': 'Available', '2026-12-19T00:00:00Z': 'Available' };
+  const r = summarizeAvailability([{ campsites: { a: { campsite_type: 'STANDARD ELECTRIC', availabilities: av }, b: { campsite_type: 'RV ELECTRIC', availabilities: av }, c: { campsite_type: 'TENT ONLY NONELECTRIC', availabilities: av } } }], ['2026-12-18', '2026-12-19']);
+  assert.deepEqual(r.kinds, { electric: 2, tent: 1 });
 });
