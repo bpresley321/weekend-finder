@@ -86,7 +86,7 @@ function render(){
     +'<td><span class="chip" style="background:'+rg[1]+';color:'+rg[2]+'">'+esc(rg[0])+'</span>'+(p.curated?'':' <span class="gen">est.</span>')+'</td>'
     +'<td class="num"><span'+g+'>'+esc(p.pop)+'</span></td>'
     +'<td>'+(p.dark?'Yes':'')+'</td>'
-    +'<td class="num">'+(p.real?(p.sites===0?(p.fcfs?'First-come':'Full'):esc(p.sites)):(p.walkup?'First-come only':'<span class="gen">no data</span>'))+'</td>'
+    +'<td class="num">'+(p.real?(p.sites>0?esc(p.sites):({booked:'Booked',closed:'Closed',unknown:'Unavailable',firstcome:'First-come'}[p.avst]||(p.any?'One night':'Unavailable'))):(p.walkup?'First-come only':'<span class="gen">no data</span>'))+(p.siteCount?'<span class="gen"> / '+esc(p.siteCount)+'</span>':'')+'</td>'
     +'<td>'+esc(p.county?p.county.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()):'')+'</td>'
     +'<td>'+(p.ban?'Yes':'')+'</td>'
     +COLS.slice(8,12).map(c=>'<td class="num">'+esc(c[2](p))+'</td>').join('')
@@ -101,7 +101,7 @@ $('head').addEventListener('click',e=>{const th=e.target.closest('th');if(!th)re
   try{const r=await fetch('/api/weekend');if(r.ok)W=await r.json()}catch(e){}
   try{const r=await fetch('/api/status');if(r.ok)S=await r.json()}catch(e){}
   const BAN=W?.bans?new Set(W.bans.counties.map(c=>c.toUpperCase())):null;
-  P.forEach(p=>{const x=W?.parks?.[p.id];if(x&&x.lo)p.w=x;p.ban=BAN?BAN.has(String(p.county||'').toUpperCase()):false;const a=W?.avail?.[p.id];p.walkup=!!(a&&a.none);p.real=!!a&&!a.none;p.sites=p.real?a.both:null;p.fcfs=p.real?a.fcfs:0});
+  P.forEach(p=>{const x=W?.parks?.[p.id];if(x&&x.lo)p.w=x;p.ban=BAN?BAN.has(String(p.county||'').toUpperCase()):false;const a=W?.avail?.[p.id];p.walkup=!!(a&&a.none);p.real=!!a&&!a.none;p.sites=p.real?a.both:null;p.any=p.real?a.any:0;p.fcfs=p.real?a.fcfs:0;p.avst=p.real?(a.status||''):''});
   const fmt=t=>t?new Date(t).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'not yet';
   $('sub').textContent='Park list built '+fmt(S?.parkListBuilt)+' · forecast for '+(W?.weekend||'—')+', updated '+fmt(W?.updated);
   const n=f=>P.filter(f).length;

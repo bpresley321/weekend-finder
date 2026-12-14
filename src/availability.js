@@ -22,23 +22,31 @@ export function facilityId(park) {
   return m ? m[1] : null;
 }
 
-// Count sites open for the weekend from one or more month responses.
-// "Available" = reservable and open; "Open" = first-come, first-served and open.
+// Count sites for the weekend from one or more month responses. Only individual overnight sites count.
+//   "Available" = reservable and open; "Open" = first-come, first-served and open;
+//   "Reserved" = booked; anything else ("Not Available", "Not Reservable", "Not Yet Released"...) = closed or not bookable.
+const INDIVIDUAL = s => !/group|management|picnic|parking|mooring|day use/i.test(s.type) &&
+  !(/shelter/i.test(s.type) && !/overnight shelter/i.test(s.type)) && !/day/i.test(s.use || '');
+
 export function summarizeAvailability(months, nights) {
   const sites = {};
   for (const mo of months) for (const [id, s] of Object.entries(mo?.campsites || {})) {
-    sites[id] = sites[id] || { av: {}, type: s.campsite_type || '' };
+    sites[id] = sites[id] || { av: {}, type: s.campsite_type || '', use: s.type_of_use || '' };
     Object.assign(sites[id].av, s.availabilities || {});
   }
-  const status = (s, d) => s.av[`${d}T00:00:00Z`];
-  let both = 0, any = 0, fcfs = 0, total = 0;
+  let both = 0, any = 0, fcfs = 0, reserved = 0, closed = 0, total = 0;
   for (const s of Object.values(sites)) {
-    if (/management|group/i.test(s.type)) continue;   // skip admin and group-only sites
+    if (!INDIVIDUAL(s)) continue;
     total++;
-    const st = nights.map(d => status(s, d));
+    const st = nights.map(d => s.av[`${d}T00:00:00Z`]);
     if (st.every(v => v === 'Available')) both++;
     if (st.some(v => v === 'Available')) any++;
     if (st.some(v => v === 'Open')) fcfs++;
+    if (st.some(v => v === 'Available' || v === 'Open')) continue;
+    if (st.some(v => v === 'Reserved')) reserved++; else closed++;
   }
-  return { both, any, fcfs, total };
+  // What to tell people when nothing is open: booked if most sites are reserved, closed if most aren't bookable.
+  const status = both || any ? 'open' : fcfs ? 'firstcome' : !total ? 'unknown'
+    : reserved >= closed ? 'booked' : closed > 0 ? 'closed' : 'unknown';
+  return { both, any, fcfs, reserved, closed, total, status };
 }

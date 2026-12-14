@@ -27,5 +27,15 @@ test('counts sites open both nights, either night, and first-come', () => {
     e: site('GROUP STANDARD AREA', 'Available', 'Available'),
     f: site('MANAGEMENT', 'Available', 'Available')
   } };
-  assert.deepEqual(summarizeAvailability([mo], ['2026-12-18', '2026-12-19']), { both: 1, any: 2, fcfs: 1, total: 4 });
+  assert.deepEqual(summarizeAvailability([mo], ['2026-12-18', '2026-12-19']), { both: 1, any: 2, fcfs: 1, reserved: 1, closed: 0, total: 4, status: 'open' });
+});
+
+test('tells closed-for-the-season from booked', () => {
+  const nights = ['2026-12-18', '2026-12-19'];
+  const many = (n, fri, sat) => Object.fromEntries(Array.from({ length: n }, (_, i) => [String(i), { campsite_type: 'STANDARD ELECTRIC', availabilities: { '2026-12-18T00:00:00Z': fri, '2026-12-19T00:00:00Z': sat } }]));
+  assert.equal(summarizeAvailability([{ campsites: many(30, 'Not Available', 'Not Available') }], nights).status, 'closed');
+  assert.equal(summarizeAvailability([{ campsites: many(30, 'Reserved', 'Reserved') }], nights).status, 'booked');
+  assert.equal(summarizeAvailability([{ campsites: { ...many(3, 'Reserved', 'Reserved') } }], nights).status, 'booked');
+  assert.equal(summarizeAvailability([{ campsites: { g: { campsite_type: 'GROUP STANDARD ELECTRIC', availabilities: {} } } }], nights).status, 'unknown');
+  assert.equal(summarizeAvailability([{ campsites: { d: { campsite_type: 'PICNIC', type_of_use: 'Day', availabilities: {} } } }], nights).total, 0);
 });

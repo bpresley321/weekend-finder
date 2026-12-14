@@ -27,3 +27,20 @@ test('builds the Texas campground list with agencies and counties', () => {
   assert.equal(list.length, 1);
   assert.deepEqual([list[0].FacilityID, list[0].agency, list[0].county, list[0].Reservable], ['232511', 'coe', 'MCLENNAN', true]);
 });
+
+test('skips day-use and group-only campgrounds using the campsite list', () => {
+  const orgs = [{ OrgID: '130', OrgName: 'US Army Corps of Engineers', OrgAbbrevName: 'USACE', OrgParentID: '' }];
+  const idx = countyIndex([{ attributes: { NAME: 'Bell', STATE_NAME: 'Texas' }, geometry: { rings: [[[-98, 30.5], [-97, 30.5], [-97, 31.5], [-98, 31.5], [-98, 30.5]]] } }]);
+  const fac = id => ({ FacilityID: id, FacilityName: 'PARK ' + id, FacilityTypeDescription: 'Campground', FacilityLatitude: '31', FacilityLongitude: '-97.5', Reservable: 'true' });
+  const ents = ['1', '2', '3', '4'].map(id => ({ EntityID: id, OrgID: '130' }));
+  const sites = [
+    { FacilityID: '1', CampsiteType: 'GROUP SHELTER ELECTRIC', TypeOfUse: 'Day' },
+    { FacilityID: '2', CampsiteType: 'GROUP STANDARD ELECTRIC', TypeOfUse: 'Overnight' },
+    { FacilityID: '3', CampsiteType: 'PICNIC', TypeOfUse: 'Day' },
+    { FacilityID: '4', CampsiteType: 'STANDARD ELECTRIC', TypeOfUse: 'Overnight' },
+    { FacilityID: '4', CampsiteType: 'MANAGEMENT', TypeOfUse: 'Overnight' },
+    { FacilityID: '4', CampsiteType: 'OVERNIGHT SHELTER ELECTRIC', TypeOfUse: 'Overnight' }
+  ];
+  const list = buildFederal(['1', '2', '3', '4'].map(fac), orgs, idx, ents, sites);
+  assert.deepEqual(list.map(x => [x.FacilityID, x.sites]), [['4', 2]]);
+});

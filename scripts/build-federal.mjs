@@ -64,8 +64,27 @@ function roughTexas(lon, lat) {
 
 // orgEntities: rows of OrgEntities_API_v1.csv (EntityID -> OrgID), the reliable link from a facility to its agency.
 // index: county outlines, or null to use the rough outline.
-export function buildFederal(facilities, organizations, index, orgEntities = []) {
+// Campsites people can book for a night on their own: not group, day-use, picnic, staff or parking spots.
+export const INDIVIDUAL_OVERNIGHT = s =>
+  /^overnight$/i.test(s.TypeOfUse || 'Overnight') &&
+  !/group|management|picnic|parking|mooring|day use/i.test(s.CampsiteType || '') &&
+  !(/shelter/i.test(s.CampsiteType || '') && !/overnight shelter/i.test(s.CampsiteType || ''));
+
+export function siteCounts(campsites) {
+  const counts = new Map();
+  for (const s of campsites) {
+    const id = String(s.FacilityID);
+    const c = counts.get(id) || { all: 0, individual: 0 };
+    c.all++;
+    if (INDIVIDUAL_OVERNIGHT(s)) c.individual++;
+    counts.set(id, c);
+  }
+  return counts;
+}
+
+export function buildFederal(facilities, organizations, index, orgEntities = [], campsites = []) {
   const orgs = new Map(organizations.map(o => [String(o.OrgID), o]));
+  const counts = siteCounts(campsites);
   const owner = new Map(orgEntities.map(e => [String(e.EntityID), String(e.OrgID)]));
   const out = [];
   for (const f of facilities) {
@@ -75,6 +94,8 @@ export function buildFederal(facilities, organizations, index, orgEntities = [])
     if (!(lat > 25.5 && lat < 37 && lon > -107 && lon < -93)) continue;   // quick box first
     const county = index ? (countyOf(index, lon, lat) || nearestCounty(index, lon, lat)) : null;
     if (index ? !county : !roughTexas(lon, lat)) continue;               // Texas only
+    const c = counts.get(String(f.FacilityID));
+    if (c && c.individual === 0) continue;   // day-use, group-only or picnic areas: nothing to book for a night
     out.push({
       FacilityID: String(f.FacilityID),
       FacilityName: f.FacilityName,
@@ -83,6 +104,7 @@ export function buildFederal(facilities, organizations, index, orgEntities = [])
       FacilityLongitude: +lon.toFixed(5),
       Reservable: /^true$/i.test(f.Reservable || ''),
       agency: agencyFor(owner.get(String(f.FacilityID)) || f.ParentOrgID, orgs),
+      sites: c ? c.individual : null,          // individual overnight sites (null when the export lists none)
       county
     });
   }
@@ -96,6 +118,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const facilities = parseCsv(readFileSync(find(/^Facilities.*\.csv$/i), 'utf8'));
   const organizations = parseCsv(readFileSync(find(/^Organizations.*\.csv$/i), 'utf8'));
   const orgEntities = parseCsv(readFileSync(find(/^OrgEntities.*\.csv$/i), 'utf8'));
+  const campsites = parseCsv(readFileSync(find(/^Campsites_.*\.csv$/i), 'utf8'));
   let index = null;
   try {
     const res = await fetch(COUNTIES_URL, { headers: { 'User-Agent': '(weekend-finder, https://github.com/bpresley321/weekend-finder)' } });
@@ -106,7 +129,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.warn(`County map unavailable (${err.message}); using the rough Texas outline. The site matches exact counties.`);
     index = null;
   }
-  const list = buildFederal(facilities, organizations, index, orgEntities);
+  const list = buildFederal(facilities, organizations, index, orgEntities, campsites);
   if (list.length < 50) throw new Error(`only ${list.length} Texas campgrounds found; not saving`);
   writeFileSync('public/federal-campgrounds.json', '[\n' + list.map(x => JSON.stringify(x)).join(',\n') + '\n]\n');
   const by = list.reduce((a, x) => ({ ...a, [x.agency]: (a[x.agency] || 0) + 1 }), {});

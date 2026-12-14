@@ -238,7 +238,8 @@ async function refresh(env, { rebuildParks = false } = {}) {
   // Federal campground availability, oldest checks first, with whatever requests are left.
   const nights = weekendNights(win);
   const fed = parks.map(p => ({ p, fid: facilityId(p) })).filter(x => x.fid)
-    .filter(x => !data.avail[x.p.id] || (!data.avail[x.p.id].none && Date.now() - Date.parse(data.avail[x.p.id].at) > AVAIL_MAX_AGE))
+    .filter(x => { const a = data.avail[x.p.id];
+      return !a || (!a.none && (!a.status || Date.now() - Date.parse(a.at) > AVAIL_MAX_AGE)); }) // no status yet = checked before booked/closed existed
     .sort((a, b) => (data.avail[a.p.id]?.at || '').localeCompare(data.avail[b.p.id]?.at || ''));
   for (const { p, fid } of fed) {
     const urls = monthUrls(fid, nights);

@@ -163,6 +163,7 @@ export function ridbParks(facilities, curated) {
       dark: false,
       hi: c?.hi || '',
       book: `https://www.recreation.gov/camping/campgrounds/${f.FacilityID}`,
+      siteCount: f.sites ?? null,   // individual overnight sites, from the export
       curated: !!c
     });
   }
