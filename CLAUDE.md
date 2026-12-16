@@ -21,6 +21,8 @@ Brand: "Camp This Weekend" + "TEXAS" in small spaced capitals; logo is a tent in
 - `/admin/parks.html` is a behind-the-scenes review table of every park (not linked from the site; robots.txt and a noindex tag keep it out of search). It is not password-protected.
 - `public/tx-zips.json` maps every Texas zip to a center point (Census ZCTA). The page labels a zip by the nearest town in its `TOWNS` list (within 25 miles), otherwise "ZIP 12345".
 - Forecast data lives in the KV namespace bound as `WX` (one key: `weekend`).
+- Email sign-ups: `POST /api/signup` {list: 'picks' | 'pass', email, zip?} stores one KV key per address (`signup:<list>:<email>`). Owner list: `/api/signups?key=REFRESH_KEY`; counts show in /api/status. Nothing is emailed yet. `public/pass.html` is the season pass "coming soon" page (about $10, one payment, no auto-renew).
+- Camper type is hidden on the page (always "all") until it changes results visibly, e.g. RV = electric sites, tent = tent/standard sites.
 
 ## Data notes
 - Open sites: real for federal campgrounds (Recreation.gov's month availability feed, read about twice a day per campground, never booking; `src/availability.js`). State parks have no availability until Aspira/TPWD grant permission (Aspira's terms forbid automated access without written consent), so the page shows "check booking site" and leaves availability out of their score. Drive times are estimates.

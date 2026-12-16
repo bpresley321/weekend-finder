@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Season Pass · Camp This Weekend</title>
+<meta name="description" content="The Camp This Weekend season pass: weekend picks for your zip, and alerts when a great weekend lines up with open campsites. One payment, no auto-renew.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='3' y='6' width='34' height='31' rx='6' fill='%231F3B2D'/%3E%3Crect x='3' y='6' width='34' height='9' rx='6' fill='%23D9603B'/%3E%3Crect x='3' y='11' width='34' height='4' fill='%23D9603B'/%3E%3Crect x='11' y='2.5' width='3.5' height='8' rx='1.75' fill='%231F3B2D'/%3E%3Crect x='25.5' y='2.5' width='3.5' height='8' rx='1.75' fill='%231F3B2D'/%3E%3Cpath d='M20 18 30 32H10Z' fill='%23F4F2EC'/%3E%3Cpath d='M20 23.5 24 32H16Z' fill='%231F3B2D'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F2EC,#151A17);--ink:light-dark(#1F2A24,#ECE8DE);--muted:light-dark(#5E5D52,#B3AE9F);--card:light-dark(#FFFFFF,#1F2622);--line:light-dark(#E2DDD1,#33403A);--field:light-dark(#BDB6A5,#4A5550);--pine:light-dark(#1F3B2D,#A9CDB4);--btn:light-dark(#1F3B2D,#3E6B52);--land:light-dark(#FBFAF7,#1E2421);--out:light-dark(#EEECE6,#161A18);--road:light-dark(#D6D2C7,#3C433F);--faint:light-dark(#A19E93,#7A7D76);--river:light-dark(#9CC3C7,#3F6E73);--band:light-dark(#E9E4D8,#1E2622);--accent:#D9603B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Bitter,Georgia,serif;color:var(--pine);margin:0}
+a{color:var(--pine)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2E7D86;outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-family:Bitter,serif;font-weight:800;font-size:21px;color:var(--pine)}
+.brand small{font:600 12px Inter,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.16em;margin-left:2px;align-self:center;padding-top:3px}
+nav{display:flex;align-items:center;gap:22px;font-size:14px;font-weight:500}
+nav a{text-decoration:none}
+nav .in{height:40px;padding:0 18px;border-radius:20px;border:1.5px solid var(--pine);display:flex;align-items:center;font-weight:600}
+nav .in{white-space:nowrap}
+.brand{white-space:nowrap}
+@media(max-width:640px){nav .hide{display:none}}
+@media(max-width:440px){.brand small{display:none}.brand{font-size:19px;gap:8px}.brand svg{width:28px;height:28px}}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center;padding:36px 0 28px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.eyebrow{font:700 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.hero h1{font-size:clamp(30px,4.6vw,44px);line-height:1.1;margin:8px 0 12px}
+.hero p{font-size:18px;color:var(--muted);margin:0}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:24px}
+.price{display:flex;align-items:baseline;gap:8px}
+.price b{font:800 40px/1 Bitter,serif;color:var(--pine)}
+.price span{color:var(--muted)}
+.fine{font-size:14px;color:var(--muted);margin:6px 0 16px}
+form{display:flex;flex-direction:column;gap:10px}
+form input{height:48px;padding:0 14px;border-radius:10px;border:1.5px solid var(--field);background:var(--bg);font-size:16px}
+form button{height:50px;border-radius:25px;border:0;background:var(--accent);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+#note{font-size:14px;color:var(--muted);margin:0;min-height:1.4em}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:8px 0 34px}
+.feat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.feat h3{font-size:17px;margin:8px 0 4px}
+.feat p{margin:0;font-size:15px;color:var(--muted)}
+.ico{font-size:22px}
+h2{font-size:24px;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-bottom:34px}
+th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
+th{font:700 13px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+td:nth-child(n+2),th:nth-child(n+2){text-align:center;width:110px}
+.y{color:#0F7B3A;font-weight:700}.n{color:var(--muted)}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+summary{font-weight:600;cursor:pointer}
+details p{margin:8px 0 0;color:var(--muted)}
+footer{padding:30px 0 50px;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="/" style="text-decoration:none"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="6" width="34" height="31" rx="6" fill="currentColor"/><rect x="3" y="6" width="34" height="9" rx="6" fill="#D9603B"/><rect x="3" y="11" width="34" height="4" fill="#D9603B"/><rect x="11" y="2.5" width="3.5" height="8" rx="1.75" fill="currentColor"/><rect x="25.5" y="2.5" width="3.5" height="8" rx="1.75" fill="currentColor"/><path d="M20 18 30 32H10Z" fill="var(--bg)"/><path d="M20 23.5 24 32H16Z" fill="currentColor"/></svg>Camp This Weekend <small>Texas</small></a>
+  <nav><a class="hide" href="/#how">How it works</a><a class="in" href="/">Find a park</a></nav>
+</header>
+
+<section class="hero">
+  <div>
+    <span class="eyebrow">Season pass · Coming soon</span>
+    <h1>Never miss a great camping weekend.</h1>
+    <p>The free site tells you where to go this weekend. The season pass watches for you, and tells you when a great weekend and an open campsite line up near home.</p>
+  </div>
+  <div class="card">
+    <div class="price"><b>About $10</b><span>for the season</span></div>
+    <p class="fine">One payment. No auto-renew, no subscription to cancel, no ads.</p>
+    <form id="f">
+      <label for="email" style="position:absolute;width:1px;height:1px;overflow:hidden">Email</label>
+      <input id="email" type="email" placeholder="you@email.com" required autocomplete="email">
+      <label for="zip" style="position:absolute;width:1px;height:1px;overflow:hidden">Home zip (optional)</label>
+      <input id="zip" inputmode="numeric" maxlength="5" placeholder="Home zip (optional)">
+      <input id="hp" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      <button type="submit">Tell me when it launches</button>
+      <p id="note" role="status"></p>
+    </form>
+    <p class="fine" style="margin:4px 0 0">We'll only email you about the season pass. Nothing is charged now.</p>
+  </div>
+</section>
+
+<h2>What you get</h2>
+<section class="feat">
+  <div><span class="ico" aria-hidden="true">📍</span><h3>Picks for your zip</h3><p>Every Wednesday, the best weekend spots within your drive time, not just statewide picks.</p></div>
+  <div><span class="ico" aria-hidden="true">🔔</span><h3>"Go" alerts</h3><p>A heads-up when a great forecast lines up with open sites near you, so you can book before they're gone.</p></div>
+  <div><span class="ico" aria-hidden="true">⭐</span><h3>Your watch list</h3><p>Save favorite parks and hear when one has a great weekend coming or a site opens up.</p></div>
+  <div><span class="ico" aria-hidden="true">🤠</span><h3>Supports a Texan-built tool</h3><p>Keeps the free site free, with no ads, ever.</p></div>
+</section>
+
+<h2>Free vs. season pass</h2>
+<table>
+  <thead><tr><th></th><th>Free</th><th>Season pass</th></tr></thead>
+  <tbody>
+    <tr><td>Weekend rankings by weather, sites and burn bans</td><td class="y">✓</td><td class="y">✓</td></tr>
+    <tr><td>Wednesday email with statewide picks</td><td class="y">✓</td><td class="y">✓</td></tr>
+    <tr><td>Wednesday picks for your own zip and drive time</td><td class="n">–</td><td class="y">✓</td></tr>
+    <tr><td>"Go" alerts when a great weekend opens up</td><td class="n">–</td><td class="y">✓</td></tr>
+    <tr><td>Watch list of favorite parks</td><td class="n">–</td><td class="y">✓</td></tr>
+  </tbody>
+</table>
+
+<h2>Questions</h2>
+<details><summary>When does it launch?</summary><p>We're aiming for the spring camping season. Leave your email and you'll be the first to know.</p></details>
+<details><summary>Does it cover state parks?</summary><p>Yes for weather, picks and burn bans. Open-site alerts start with federal campgrounds (Army COE lakes, national forests and national parks); we're working with the state park reservation system to add state parks.</p></details>
+<details><summary>Will it renew automatically?</summary><p>No. You pay once for the season. If you want it again next season, you buy it again.</p></details>
+<details><summary>Does it book campsites for me?</summary><p>No. We tell you where and when to go, then send you to the official booking site to reserve.</p></details>
+
+<footer>Camp This Weekend is an independent planning tool and isn't affiliated with Texas Parks and Wildlife, Recreation.gov or any campground. <a href="/">Back to this weekend's picks</a></footer>
+</div>
+<script>
+document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();const n=document.getElementById('note');n.textContent='Saving…';
+  try{const r=await fetch('/api/signup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({list:'pass',email:document.getElementById('email').value,zip:document.getElementById('zip').value.trim(),website:document.getElementById('hp').value})});const j=await r.json();
+    n.textContent=r.ok?(j.already?"You're already on the list. We'll be in touch.":"You're on the list. We'll email you when the season pass opens."):(j.error||'Something went wrong. Try again?')}
+  catch{n.textContent='Something went wrong. Try again?'}});
+</script>
+</body>
+</html>

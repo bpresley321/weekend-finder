@@ -34,6 +34,36 @@ export default {
       return json(pub, 200, { 'Cache-Control': 'public, max-age=300' });
     }
 
+    // Email sign-ups: the free Wednesday picks ("picks") and the season pass waitlist ("pass").
+    // Each address is its own KV key, so there are no write races. Nothing is emailed yet.
+    if (url.pathname === '/api/signup' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const email = String(body.email || '').trim().toLowerCase();
+      const list = ['picks', 'pass'].includes(body.list) ? body.list : null;
+      const zip = /^\d{5}$/.test(String(body.zip || '')) ? String(body.zip) : null;
+      if (body.website) return json({ ok: true });                       // filled-in hidden field = a bot
+      if (!list || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Please enter a valid email.' }, 400);
+      const key = `signup:${list}:${email}`;
+      const had = await env.WX.get(key);
+      const at = had ? JSON.parse(had).at : new Date().toISOString();
+      await env.WX.put(key, JSON.stringify({ at, zip }), { metadata: { at, zip } });
+      return json({ ok: true, already: !!had });
+    }
+
+    // Owner-only list of sign-ups: /api/signups?key=YOUR_REFRESH_KEY
+    if (url.pathname === '/api/signups') {
+      if (!env.REFRESH_KEY || url.searchParams.get('key') !== env.REFRESH_KEY) return json({ error: 'Not allowed' }, 403);
+      const out = { picks: [], pass: [] };
+      let cursor;
+      do {
+        const page = await env.WX.list({ prefix: 'signup:', cursor });
+        for (const k of page.keys) { const [, list, email] = k.name.split(':'); out[list]?.push({ email, ...(k.metadata || {}) }); }
+        cursor = page.list_complete ? null : page.cursor;
+      } while (cursor);
+      return json({ picks: out.picks.length, pass: out.pass.length, ...out });
+    }
+
     // Manual refresh: /api/refresh?key=YOUR_REFRESH_KEY  (add &rebuild to also rebuild the park list now)
     if (url.pathname === '/api/parks') {
       const { list } = await getParks(env, { build: false });
@@ -69,7 +99,10 @@ export default {
     if (url.pathname === '/api/status') {
       const data = await env.WX.get('weekend', { type: 'json' });
       const { list: parks, built } = await getParks(env, { build: false });
+      const signups = { picks: 0, pass: 0 };
+      try { for (const k of (await env.WX.list({ prefix: 'signup:' })).keys) signups[k.name.split(':')[1]]++; } catch {}
       return json({
+        signups,
         parkListBuilt: built,
         federalCampgrounds: (await env.WX.get('parks', { type: 'json' }))?.federalCount ?? 0,
         recreationGov: (await env.WX.get('parks', { type: 'json' }))?.ridbInfo ?? null,

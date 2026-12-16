@@ -38,7 +38,7 @@ nav .in{white-space:nowrap}
 <div class="wrap">
 <header>
   <div class="brand"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="6" width="34" height="31" rx="6" fill="currentColor"/><rect x="3" y="6" width="34" height="9" rx="6" fill="#D9603B"/><rect x="3" y="11" width="34" height="4" fill="#D9603B"/><rect x="11" y="2.5" width="3.5" height="8" rx="1.75" fill="currentColor"/><rect x="25.5" y="2.5" width="3.5" height="8" rx="1.75" fill="currentColor"/><path d="M20 18 30 32H10Z" fill="var(--bg)"/><path d="M20 23.5 24 32H16Z" fill="currentColor"/></svg>Camp This Weekend <small>Texas</small></div>
-  <nav><a class="hide" href="#how">How it works</a><a class="hide" href="#pass">Season pass</a><a class="in" href="#signin">Sign in</a></nav>
+  <nav><a class="hide" href="#how">How it works</a><a class="hide" href="/pass.html">Season pass</a><a class="in" href="#signin">Sign in</a></nav>
 </header>
 </div>
 
@@ -67,7 +67,7 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
     <div class="f"><label for="hrs">Drive time</label><select id="hrs"><option value="1">Up to 1 hour</option><option value="1.5">Up to 1.5 hours</option><option value="2">Up to 2 hours</option><option value="2.5" selected>Up to 2.5 hours</option><option value="3">Up to 3 hours</option><option value="4">Up to 4 hours</option></select></div>
     <div class="f"><label for="dates">Dates</label><select id="dates"><option>Fri Dec 18 – Sun Dec 20</option></select></div>
     <div class="f"><label for="kind">Campgrounds</label><select id="kind"><option value="all" selected>All types</option><option value="stateall">State parks &amp; natural areas</option><option value="fedall">All federal</option><option value="coe">Army COE lakes</option><option value="usfs">National forests</option><option value="nps">National parks</option></select></div>
-    <div class="f"><label for="camper">Camper type</label><select id="camper"><option value="all" selected>All campers</option><option value="tent">Tent</option><option value="rv">RV or cabin</option></select></div>
+    <div class="f" hidden><!-- camper type hidden until it changes results visibly (e.g. RV = electric sites) --><label for="camper">Camper type</label><select id="camper"><option value="all" selected>All campers</option><option value="tent">Tent</option><option value="rv">RV or cabin</option></select></div>
     <button class="go" type="submit">Find parks</button>
     <div class="checks"><label><input type="checkbox" id="ban">No burn ban</label><label><input type="checkbox" id="dark">Dark skies</label></div>
   </form>
@@ -159,7 +159,10 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
 
 <style>
 .sample{font-size:12px;color:var(--muted);margin-top:14px}
-.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:40px}
+.howh{font-size:22px;margin-top:40px}
+.step{display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:14px;align-items:center;justify-content:center;margin-bottom:10px}
+.trust{font-size:13px;color:var(--muted);margin:14px 0 0;text-align:center}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:14px}
 .how div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .how h3{font-size:18px;margin-bottom:6px}
 .how p{margin:0;font-size:15px;color:var(--muted)}
@@ -175,14 +178,16 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
   <p class="sample"><a href="https://tfsweb.tamu.edu/wildfire-and-other-disasters/burn-bans-and-information/">Check the Texas A&amp;M Forest Service burn ban map</a> before you build a campfire; counties can change bans at any time.</p>
   <p class="sample">Federal campground data and availability: <a href="https://www.recreation.gov/">Recreation.gov</a>. Forecasts: National Weather Service.</p>
   <p class="sample" id="srcnote">Loading forecasts…</p>
-  <section class="how" id="how">
-    <div><h3>Weather, piece by piece</h3><p>Rain, overnight lows with wind chill, wind, daytime comfort and clear skies each get their own score, weighted for your camper type.</p></div>
-    <div><h3>Open sites count</h3><p>A great forecast at a full park doesn't help. Parks with room to book rank higher.</p></div>
-    <div><h3>Lesser-known parks first</h3><p>Quieter parks get a boost, so you find places beyond the usual favorites.</p></div>
+  <h2 class="howh" id="how">How it works</h2>
+  <section class="how">
+    <div><span class="step">1</span><h3>Tell us where you're starting</h3><p>Your zip and how far you'll drive. That's it, no account needed.</p></div>
+    <div><span class="step">2</span><h3>We check the whole state for you</h3><p>Every forecast, open campsites at federal campgrounds, and county burn bans, for around 190 parks and campgrounds across Texas. Updated all day.</p></div>
+    <div><span class="step">3</span><h3>You get this weekend's best bets</h3><p>Ranked by how good the weekend will actually be: dry, comfortable nights, calm winds. Quieter parks get a nudge, so you find more than the usual favorites.</p></div>
   </section>
+  <p class="trust">Forecasts from the National Weather Service · Campsites from Recreation.gov · Burn bans from the Texas A&amp;M Forest Service</p>
   <section class="sub" id="pass">
     <div><h2>Weekend picks, every Wednesday</h2><p>The best camping bets for the weekend ahead, plus one park you've never heard of. Free.</p></div>
-    <form id="subf"><label for="email" style="position:absolute;width:1px;height:1px;overflow:hidden">Email</label><input id="email" type="email" placeholder="you@email.com" required><button type="submit">Get the picks</button><p id="subnote" role="status"></p></form>
+    <form id="subf"><label for="email" style="position:absolute;width:1px;height:1px;overflow:hidden">Email</label><input id="email" type="email" placeholder="you@email.com" required><input name="website" id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button type="submit">Get the picks</button><p id="subnote" role="status"></p></form>
   </section>
 </div>
 
@@ -234,7 +239,7 @@ const PREFS='wf:prefs';
 function savePrefs(){try{localStorage.setItem(PREFS,JSON.stringify({zip:$('zip').value.trim(),hrs:$('hrs').value,camper:$('camper').value,kind:$('kind').value,ban:$('ban').checked,dark:$('dark').checked}))}catch(e){}}
 function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREFS)||'null');if(!p)return;
   if(p.zip)$('zip').value=p.zip;
-  for(const k of ['hrs','camper','kind'])if(p[k]&&[...$(k).options].some(o=>o.value===p[k]))$(k).value=p[k];
+  for(const k of ['hrs','kind'])if(p[k]&&[...$(k).options].some(o=>o.value===p[k]))$(k).value=p[k];
   $('ban').checked=!!p.ban;$('dark').checked=!!p.dark}catch(e){}}
 function run(){
   const z=$('zip').value.trim();
@@ -242,7 +247,7 @@ function run(){
   if(zz){home=[nearTown(zz[0],zz[1])||'ZIP '+z,zz[0],zz[1]];$('note').textContent=''}
   else if(Object.keys(ZIPS).length)$('note').textContent=(/^\d{5}$/.test(z)?z+" isn't a Texas zip code we know.":'Enter a 5-digit Texas zip code.')+' Showing results near '+home[0]+'.';
   if(zz)savePrefs();
-  const hrs=+$('hrs').value,type=$('camper').value,noBan=$('ban').checked,dark=$('dark').checked,kind=$('kind').value;
+  const hrs=+$('hrs').value,type='all',noBan=$('ban').checked,dark=$('dark').checked,kind=$('kind').value;
   const kindOf=p=>p.type||(p.corps?'coe':p.sna?'sna':'state');
   const kindOk=p=>{const k=kindOf(p);return kind==='all'||(kind==='stateall'?(k==='state'||k==='sna'):kind==='fedall'?!(k==='state'||k==='sna'):k===kind)};
   rows=P.map(p=>{const d=miles(home[1],home[2],p.lon,p.lat),h=d*1.25/55,ws=weather(p.w,type);
@@ -420,7 +425,10 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');i
 svg.addEventListener('click',e=>{if(svg.dataset.dragged)return;const g=e.target.closest('.pin');if(g)setActive(g.dataset.id,true)});
 svg.addEventListener('mouseover',e=>{const g=e.target.closest('.pin');if(g&&g.dataset.id!==active)setActive(g.dataset.id,false)});
 svg.addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setActive(g.dataset.id,true)}});
-$('subf').addEventListener('submit',e=>{e.preventDefault();$('subnote').textContent='Thanks! Signup isn\'t connected in this prototype, so nothing was sent.'});
+$('subf').addEventListener('submit',async e=>{e.preventDefault();const n=$('subnote');n.textContent='Signing you up…';
+  try{const r=await fetch('/api/signup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({list:'picks',email:$('email').value,zip:$('zip').value.trim(),website:$('hp').value})});const j=await r.json();
+    n.textContent=r.ok?(j.already?"You're already on the list. See you Wednesday.":"You're in. The first picks arrive on a Wednesday soon."):(j.error||'Something went wrong. Try again?');if(r.ok)$('email').value=''}
+  catch{n.textContent='Something went wrong. Try again?'}});
 const ro=new ResizeObserver(()=>draw());ro.observe(svg);
 async function boot(){
   try{const r=await fetch('/api/parks');if(!r.ok)throw 0;P=await r.json()}catch(e){try{P=await (await fetch('parks.json')).json()}catch(e2){$('otext').textContent='Could not load the park list.';return}}
