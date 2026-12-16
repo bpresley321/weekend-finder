@@ -71,7 +71,7 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
     <div class="f"><label for="kind">Campgrounds</label><select id="kind"><option value="all" selected>All types</option><option value="stateall">State parks &amp; natural areas</option><option value="fedall">All federal</option><option value="coe">Army COE lakes</option><option value="usfs">National forests</option><option value="nps">National parks</option></select></div>
     <div class="f" hidden><!-- camper type hidden until it changes results visibly (e.g. RV = electric sites) --><label for="camper">Camper type</label><select id="camper"><option value="all" selected>All campers</option><option value="tent">Tent</option><option value="rv">RV or cabin</option></select></div>
     <button class="go" type="submit">Find parks</button>
-    <div class="checks"><label><input type="checkbox" id="ban">No burn ban</label><label><input type="checkbox" id="dark">Dark skies</label></div>
+    <div class="checks"><label><input type="checkbox" id="ban">No burn ban</label><label><input type="checkbox" id="dark">Dark skies</label><label id="thuwrap" hidden><input type="checkbox" id="thu">Add Thursday night</label></div>
   </form>
   <div class="note" id="note" role="status"></div>
 </section>
@@ -204,7 +204,12 @@ const TYPES={state:'Texas State Park',sna:'State Natural Area',coe:'Army COE cam
 const nearTown=(lo,la)=>{let b=null,bd=1e9;for(const t of TOWNS){const d=miles(lo,la,t[1],t[2]);if(d<bd){bd=d;b=t}}return bd<=25?b[0]:null};
 
 const live=L=>L&&L.lo&&L.lo.every(v=>v!=null)&&L.hi&&L.hi.some(v=>v!=null);
-const fromLive=L=>{const h=L.hi.filter(v=>v!=null);return {hi:L.hi.map(v=>v??Math.max(...h)),lo:L.lo,rain:L.rain??0,ovr:L.ovr??0,gust:L.gust??L.wind??10,wind:L.wind,cloud:L.cloud??30}};
+const fromLive=(L,thu)=>{const h=L.hi.filter(v=>v!=null),w={hi:L.hi.map(v=>v??Math.max(...h)),lo:L.lo,rain:L.rain??0,ovr:L.ovr??0,gust:L.gust??L.wind??10,wind:L.wind,cloud:L.cloud??30};
+  // Long weekend: fold Thursday night (5 p.m. Thu to noon Fri) into the lows, rain, wind and sky.
+  if(thu&&L.thu&&L.thu.lo!=null){const t=L.thu,mean=(a,b)=>a==null?b:b==null?a:(a*2+b)/3;
+    w.lo=[t.lo,...w.lo];w.rain=Math.max(w.rain,t.rain??0);w.ovr=Math.max(w.ovr,t.rain??0);w.gust=Math.max(w.gust,t.gust??0);w.wind=mean(w.wind,t.wind);w.cloud=mean(w.cloud,t.cloud)}
+  return w};
+let NL='Fri–Sat';   // the nights we're showing: Fri–Sat, or Thu–Sat for a long weekend
 
 const cl=v=>Math.max(0,Math.min(100,v));
 const sLow=t=>{let s;if(t>=45&&t<=70)s=100-Math.abs(t-57)*.8;else if(t<45){s=90.4-(45-t)*3.5;if(t<32)s-=(32-t)*3}else s=89.6-(t-70)*4;return cl(s)};
@@ -235,14 +240,14 @@ let home=['Austin',-97.74,30.27],rows=[],active=null;
 
 // What to say about a campground's weekend availability.
 const availText=p=>p.walkup?'First-come only (no reservations)':!p.real?'Availability: check booking site'
-  :p.avst==='booked'?'Booked for Fri–Sat':p.avst==='closed'?'Closed these dates':p.avst==='unknown'?'Unavailable for Fri–Sat'
-  :p.sites>0?p.sites+' site'+(p.sites===1?'':'s')+' open Fri–Sat':p.any>0?'Open one night only':p.fcfs?'First-come sites open':'Unavailable for Fri–Sat';
+  :p.avst==='booked'?'Booked for '+NL:p.avst==='closed'?'Closed these dates':p.avst==='unknown'?'Unavailable for '+NL
+  :p.sites>0?p.sites+' site'+(p.sites===1?'':'s')+' open '+NL:p.any>0?'Open some nights only':p.fcfs?'First-come sites open':'Unavailable for '+NL;
 const PREFS='wf:prefs';
-function savePrefs(){try{localStorage.setItem(PREFS,JSON.stringify({zip:$('zip').value.trim(),hrs:$('hrs').value,camper:$('camper').value,kind:$('kind').value,ban:$('ban').checked,dark:$('dark').checked}))}catch(e){}}
+function savePrefs(){try{localStorage.setItem(PREFS,JSON.stringify({zip:$('zip').value.trim(),hrs:$('hrs').value,camper:$('camper').value,kind:$('kind').value,ban:$('ban').checked,dark:$('dark').checked,thu:$('thu').checked}))}catch(e){}}
 function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(PREFS)||'null');if(!p)return;
   if(p.zip)$('zip').value=p.zip;
   for(const k of ['hrs','kind'])if(p[k]&&[...$(k).options].some(o=>o.value===p[k]))$(k).value=p[k];
-  $('ban').checked=!!p.ban;$('dark').checked=!!p.dark}catch(e){}}
+  $('ban').checked=!!p.ban;$('dark').checked=!!p.dark;$('thu').checked=!!p.thu}catch(e){}}
 function run(){
   const z=$('zip').value.trim();
   const zz=ZIPS[z];
@@ -280,7 +285,7 @@ function sitesCell(p){
   if(p.avst==='booked')return['Booked','All sites reserved'];
   if(p.avst==='unknown')return['Unavailable',"Couldn't confirm"];
   if(p.sites>0){const k=Object.entries(p.kinds||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>n+' '+(KIND[k]||k));return[p.sites+' open',k.length?k.slice(0,3).join(' · '):'Both nights']}
-  if(p.any>0)return['One night only','Fri or Sat, not both'];
+  if(p.any>0)return[NL==='Fri–Sat'?'One night only':'Some nights only',NL==='Fri–Sat'?'Fri or Sat, not both':'Not all three nights'];
   if(p.fcfs)return['First-come','Sites open, no reservations'];
   return['Unavailable',"Couldn't confirm"];
 }
@@ -302,7 +307,7 @@ const adjLine=(n,label)=>n?'<div class="adj '+(n>0?'up':'dn')+'">'+sgn(n)+' '+la
 function list(){
   $('count').textContent=rows.length+' '+({all:'park',stateall:'state park',fedall:'federal campground',coe:'Army COE campground',usfs:'national forest campground',nps:'national park campground'}[$('kind').value]||'park')+(rows.length===1?'':'s')+' within '+$('hrs').selectedOptions[0].text.replace('Up to ','');
   if(!rows.length){$('list').innerHTML='<div class="empty">No parks match. Try a longer drive time or clear a filter.</div>';return}
-  $('list').innerHTML='<div class="cols" aria-hidden="true"><span>Score</span><span>Park</span><span>Weather</span><span>Sites Fri–Sat</span><span>Extras</span><span></span></div>'
+  $('list').innerHTML='<div class="cols" aria-hidden="true"><span>Score</span><span>Park</span><span>Weather</span><span>Sites '+NL+'</span><span>Extras</span><span></span></div>'
   +rows.map(p=>{const t=tier(p.score,p.full),wt=tier(p.ws,false),rg=R[p.r],lo=Math.min(...p.w.lo),fl=chill(lo,p.w.wind??p.w.gust*.6),k=typeKey(p),[sb,ss]=sitesCell(p),ex=extras(p);
     return '<article class="card k-'+k+'" data-id="'+p.id+'"><div class="sc" style="background:'+t.bg+';color:'+t.fg+'">'+(p.full?'–':p.score)+'<small>'+(p.full?'Full':'Score')+'</small></div>'
     +'<div class="park"><span class="type">'+esc(TYPE_SHORT[k]||'Campground')+'</span><h3><button type="button" data-pick="'+p.id+'">'+esc(p.name)+'</button></h3>'
@@ -311,7 +316,7 @@ function list(){
     +'<div class="trio">'
     +'<div class="cell"><span class="lab">Weather</span><div class="big"><span class="dot" style="background:'+wt.bg+'"></span>'+wt.n+'</div>'
       +'<div class="small">'+Math.max(...p.w.hi)+'° / '+lo+'°'+(lo-fl>=3?' (feels '+fl+'°)':'')+' · '+p.w.rain+'% rain · '+p.w.gust+' mph</div><div class="adj">Weather '+Math.round(p.ws)+'</div></div>'
-    +'<div class="cell"><span class="lab">Sites Fri–Sat</span><div class="big">'+esc(sb)+'</div><div class="small">'+esc(ss)+'</div>'+adjLine(p.avA,'sites')+'</div>'
+    +'<div class="cell"><span class="lab">Sites '+NL+'</span><div class="big">'+esc(sb)+'</div><div class="small">'+esc(ss)+'</div>'+adjLine(p.avA,'sites')+'</div>'
     +'<div class="cell"><span class="lab">Extras</span><div class="chips">'+ex.map(([c,x])=>'<span class="chip '+c+'">'+esc(x)+'</span>').join('')+'</div>'+adjLine(p.lkA,p.lkA>0?'lesser-known':'well-known')+'</div>'
     +'</div></article>'}).join('');
 }
@@ -432,21 +437,32 @@ $('subf').addEventListener('submit',async e=>{e.preventDefault();const n=$('subn
     n.textContent=r.ok?(j.already?"You're already on the list. See you Wednesday.":"You're in. The first picks arrive on a Wednesday soon."):(j.error||'Something went wrong. Try again?');if(r.ok)$('email').value=''}
   catch{n.textContent='Something went wrong. Try again?'}});
 const ro=new ResizeObserver(()=>draw());ro.observe(svg);
+// Weather and open sites for the nights picked: Fri–Sat, or Thu–Sat when "Add Thursday night" is ticked.
+let LD=null;
+function applyNights(){
+  const thu=$('thu').checked&&!!(LD&&LD.weekendLong);NL=thu?'Thu–Sat':'Fri–Sat';
+  if(LD)$('dates').options[0].textContent=thu?LD.weekendLong:LD.weekend;
+  P.forEach(p=>{const x=LD&&LD.parks&&LD.parks[p.id];if(live(x))p.w=fromLive(x,thu);
+    let a=LD&&LD.avail&&LD.avail[p.id];if(thu&&a&&!a.none)a=a.long||null;   // not yet checked for Thursday: show as no data
+    p.walkup=!!(a&&a.none);p.real=!!a&&!a.none;p.sites=p.real?a.both:null;p.any=p.real?a.any:0;p.fcfs=p.real?a.fcfs:0;p.kinds=p.real?a.kinds:null;
+    p.avst=p.real?(a.status||(a.both||a.any?'open':a.fcfs?'firstcome':'unknown')):null});
+}
+$('thu').addEventListener('change',()=>{applyNights();savePrefs();run()});
 async function boot(){
   try{const r=await fetch('/api/parks');if(!r.ok)throw 0;P=await r.json()}catch(e){try{P=await (await fetch('parks.json')).json()}catch(e2){$('otext').textContent='Could not load the park list.';return}}
   try{ZIPS=await (await fetch('tx-zips.json')).json()}catch(e){}
   loadPrefs();
   let L=null;try{const r=await fetch('/api/weekend');if(r.ok)L=await r.json()}catch(e){}
-  let n=0;P.forEach(p=>{const x=L&&L.parks&&L.parks[p.id];if(live(x)){p.w=fromLive(x);p.live=1;n++}});
+  LD=L;$('thuwrap').hidden=!(L&&L.weekendLong);if($('thuwrap').hidden)$('thu').checked=false;
+  let n=0;P.forEach(p=>{const x=L&&L.parks&&L.parks[p.id];if(live(x)){p.live=1;n++}});
   const pending=P.length-n;
   if(!n){$('olabel').textContent='Loading';$('otext').textContent='Forecasts are loading. Check back in a few minutes.';$('count').textContent='Parks';$('list').innerHTML='';return}
   const BAN=L&&L.bans&&Array.isArray(L.bans.counties)?new Set(L.bans.counties.map(c=>c.toUpperCase())):null;
-  P.forEach(p=>{p.ban=BAN?BAN.has(String(p.county||'').toUpperCase()):false;
-    const a=L&&L.avail&&L.avail[p.id];p.walkup=!!(a&&a.none);p.real=!!a&&!a.none;p.sites=p.real?a.both:null;p.any=p.real?a.any:0;p.fcfs=p.real?a.fcfs:0;p.kinds=p.real?a.kinds:null;
-    p.avst=p.real?(a.status||(a.both||a.any?'open':a.fcfs?'firstcome':'unknown')):null});
+  P.forEach(p=>{p.ban=BAN?BAN.has(String(p.county||'').toUpperCase()):false});
+  applyNights();
   const nAvail=P.filter(p=>p.real).length;
   P=P.filter(p=>p.live); // only parks with a real forecast
-  if(L&&n){$('dates').options[0].textContent=L.weekend;
+  if(L&&n){
     const t=new Date(L.updated).toLocaleString('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'numeric',minute:'2-digit'});
     $('srcnote').textContent='Forecasts from the National Weather Service, updated '+t+'.'+(pending?' '+pending+' more parks will appear as their forecasts load.':'')+(BAN?' Burn bans from the Texas A&M Forest Service, as of '+(L.bans.asOf||'today')+'.':'')+(nAvail?' Open sites for '+nAvail+' federal campgrounds from Recreation.gov; for other parks, check availability on the booking site.':'')+' Drive times are estimates.'}
   try{run();if(rows[0])setActive(rows[0].id)}catch(e){$('otext').textContent='Something went wrong showing results. Try reloading.';console.error(e)}

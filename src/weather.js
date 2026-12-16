@@ -68,7 +68,14 @@ export function weekendWindow(now = new Date()) {
   };
   const fmt = t => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' })
     .format(new Date(t)).replace(',', '');
+  // Thursday night (for long weekends), only while it's still ahead of us: Sunday through Thursday.
+  const thu = dow >= 5 ? null : {
+    label: `${fmt(fri - DAY)} – ${fmt(fri + 2 * DAY)}`,
+    start: at(-1, 17),                                // Thursday 5 p.m. (arrival)
+    night: { start: at(-1, 19), end: at(0, 7) }       // 7 p.m.–7 a.m.
+  };
   return {
+    thu,
     label: `${fmt(fri)} – ${fmt(fri + 2 * DAY)}`,
     start: at(0, 12),                 // Friday noon
     end: at(2, 18),                   // Sunday 6 p.m.
@@ -94,7 +101,20 @@ export function summarize(grid, win) {
   const S = hourly(p.skyCover);
   const nightVals = map => win.nights.flatMap(n => pick(map, n.start, n.end));
   const gusts = pick(G, win.start, win.end);
+  let thu = null;
+  if (win.thu) {                                       // Thursday 5 p.m. to Friday noon
+    const n = win.thu.night, tg = pick(G, win.thu.start, win.start);
+    thu = {
+      lo: round(min(pick(T, n.start, n.end))),
+      rain: round(max(pick(PoP, win.thu.start, win.start))) ?? 0,
+      gust: round(max(tg.length ? tg : pick(W, win.thu.start, win.start))),
+      wind: round(avg(pick(W, n.start, n.end))),
+      cloud: round(avg(pick(S, n.start, n.end)))
+    };
+    if (thu.lo == null) thu = null;                    // forecast doesn't reach back that far
+  }
   return {
+    thu,                                                              // Thursday night, for long weekends (or null)
     hi: win.days.map(x => round(max(pick(T, x.start, x.end)))),      // daytime highs Fri, Sat, Sun (°F)
     lo: win.nights.map(x => round(min(pick(T, x.start, x.end)))),    // overnight lows Fri, Sat nights (°F)
     rain: round(max(pick(PoP, win.start, win.end))) ?? 0,             // highest rain chance, Fri noon–Sun 6 p.m. (%)

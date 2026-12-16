@@ -10,6 +10,13 @@ export function weekendNights(win) {
   return win.nights.map(n => fmt(n.start));
 }
 
+// The same, starting Thursday night (long weekend), or null once Thursday has passed.
+export function longNights(win) {
+  if (!win.thu) return null;
+  const fmt = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+  return [fmt(win.thu.night.start), ...weekendNights(win)];
+}
+
 export function monthUrls(facilityId, nights) {
   const months = [...new Set(nights.map(d => d.slice(0, 7)))];
   return months.map(m =>

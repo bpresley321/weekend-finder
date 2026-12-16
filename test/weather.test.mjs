@@ -66,3 +66,10 @@ test('summarize builds the weekend numbers the page scores', () => {
   assert.equal(s.rain, 40);  // hour 20 = Sat 8 a.m. UTC = Sat 2 a.m. CST, overnight
   assert.equal(s.ovr, 40);
 });
+
+test('Thursday night is offered Sunday to Thursday, not on Friday', () => {
+  const wed = weekendWindow(new Date('2026-12-16T18:00:00Z'));
+  assert.equal(wed.thu.label, 'Thu Dec 17 – Sun Dec 20');
+  assert.equal(new Date(wed.thu.night.start).toISOString(), '2026-12-18T01:00:00.000Z'); // Thu 7 p.m. Chicago
+  assert.equal(weekendWindow(new Date('2026-12-18T18:00:00Z')).thu, null);              // Friday
+});

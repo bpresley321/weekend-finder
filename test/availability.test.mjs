@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { weekendNights, monthUrls, facilityId, summarizeAvailability, siteKind } from '../src/availability.js';
+import { weekendNights, longNights, monthUrls, facilityId, summarizeAvailability, siteKind } from '../src/availability.js';
 import { weekendWindow } from '../src/weather.js';
 
 test('weekend nights and month requests', () => {
@@ -49,4 +49,10 @@ test('sorts open sites by kind', () => {
   const av = { '2026-12-18T00:00:00Z': 'Available', '2026-12-19T00:00:00Z': 'Available' };
   const r = summarizeAvailability([{ campsites: { a: { campsite_type: 'STANDARD ELECTRIC', availabilities: av }, b: { campsite_type: 'RV ELECTRIC', availabilities: av }, c: { campsite_type: 'TENT ONLY NONELECTRIC', availabilities: av } } }], ['2026-12-18', '2026-12-19']);
   assert.deepEqual(r.kinds, { electric: 2, tent: 1 });
+});
+
+test('long weekend nights start Thursday', () => {
+  const win = weekendWindow(new Date('2026-12-16T18:00:00Z'));
+  assert.deepEqual(longNights(win), ['2026-12-17', '2026-12-18', '2026-12-19']);
+  assert.equal(longNights(weekendWindow(new Date('2026-12-19T18:00:00Z'))), null);
 });

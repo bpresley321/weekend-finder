@@ -5,7 +5,7 @@ import curated from '../public/parks.json';
 import federalExport from '../public/federal-campgrounds.json'; // weekly, from Recreation.gov's full export (GitHub Action)
 import { weekendWindow, summarize } from './weather.js';
 import { TPWD_CAMPGROUNDS_URL, buildParkList, ridbUrl, RIDB_PAGE, ridbParks, mergeFederal } from './parks.js';
-import { weekendNights, monthUrls, facilityId, summarizeAvailability } from './availability.js';
+import { weekendNights, longNights, monthUrls, facilityId, summarizeAvailability } from './availability.js';
 import { BURN_BAN_FEED, BURN_BAN_PAGE, COUNTIES_URL, decodeFeed, parseBurnBans, countyIndex, countyOf, nearestCounty } from './bans.js';
 
 const BANS_MAX_AGE = 6 * 3600e3;   // check the burn ban feed every 6 hours
@@ -206,6 +206,7 @@ async function refresh(env, { rebuildParks = false } = {}) {
   const parks = parkInfo.list;
   const data = (await env.WX.get('weekend', { type: 'json' })) || {};
   data.grids ||= {};
+  data.weekendLong = win.thu?.label || null;
   if (data.weekend !== win.label) {   // a new weekend: start fresh
     data.weekend = win.label;
     data.parks = {};
@@ -269,13 +270,13 @@ async function refresh(env, { rebuildParks = false } = {}) {
   data.cursor = i % parks.length;
 
   // Federal campground availability, oldest checks first, with whatever requests are left.
-  const nights = weekendNights(win);
+  const nights = weekendNights(win), long = longNights(win);   // Fri–Sat, and Thu–Sat while Thursday is ahead
   const fed = parks.map(p => ({ p, fid: facilityId(p) })).filter(x => x.fid)
     .filter(x => { const a = data.avail[x.p.id];
-      return !a || (!a.none && (!a.status || !a.kinds || Date.now() - Date.parse(a.at) > AVAIL_MAX_AGE)); }) // missing status/kinds = checked before those existed
+      return !a || (!a.none && (!a.status || !a.kinds || (long && !a.long) || Date.now() - Date.parse(a.at) > AVAIL_MAX_AGE)); }) // missing fields = checked before those existed
     .sort((a, b) => (data.avail[a.p.id]?.at || '').localeCompare(data.avail[b.p.id]?.at || ''));
   for (const { p, fid } of fed) {
-    const urls = monthUrls(fid, nights);
+    const urls = monthUrls(fid, long || nights);
     if (budget < urls.length) break;
     try {
       const months = [];
@@ -288,7 +289,7 @@ async function refresh(env, { rebuildParks = false } = {}) {
       }
       data.avail[p.id] = months.notReservable
         ? { none: true, at: new Date().toISOString() }
-        : { ...summarizeAvailability(months, nights), at: new Date().toISOString() };
+        : { ...summarizeAvailability(months, nights), long: long ? summarizeAvailability(months, long) : null, at: new Date().toISOString() };
     } catch (err) {
       data.errors = [...(data.errors || []), `${new Date().toISOString()} availability ${p.id}: ${err.message}`].slice(-20);
       if (/^(403|429)/.test(err.message)) break; // being refused or rate limited: stop for this run

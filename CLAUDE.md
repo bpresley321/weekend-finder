@@ -22,6 +22,7 @@ Brand: "Camp This Weekend" + "TEXAS" in small spaced capitals; logo is a tent in
 - `public/tx-zips.json` maps every Texas zip to a center point (Census ZCTA). The page labels a zip by the nearest town in its `TOWNS` list (within 25 miles), otherwise "ZIP 12345".
 - Forecast data lives in the KV namespace bound as `WX` (one key: `weekend`).
 - Email sign-ups: `POST /api/signup` {list: 'picks' | 'pass', email, zip?} stores one KV key per address (`signup:<list>:<email>`). Owner list: `/api/signups?key=REFRESH_KEY`; counts show in /api/status. Nothing is emailed yet. `public/pass.html` is the season pass "coming soon" page (about $10, one payment, no auto-renew).
+- Long weekend: "Add Thursday night" checkbox (shown Sunday–Thursday only). The forecast summary has a `thu` part (Thu 5 p.m.–Fri noon) and availability records have a `long` part (Thu–Sat nights); `weekendLong` is the Thu–Sun label. Campgrounds not yet rechecked for Thursday show "check booking site" when the box is ticked.
 - Camper type is hidden on the page (always "all") until it changes results visibly, e.g. RV = electric sites, tent = tent/standard sites.
 
 ## Data notes
