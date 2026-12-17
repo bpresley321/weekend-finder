@@ -29,6 +29,11 @@ td.hi{white-space:normal;min-width:160px;color:var(--muted)}
 .chip{padding:1px 7px;border-radius:6px;font-size:11px;font-weight:700}
 .gen{color:var(--muted);font-style:italic}
 a{color:var(--pine)}
+td.q select{height:32px;border-radius:6px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit}
+td.q small{display:block;color:var(--muted);font-size:11px}
+td.qn{white-space:normal;min-width:200px}
+td.qn input{width:100%;min-width:180px;height:32px;padding:0 8px;border-radius:6px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:13px}
+.saved{color:#0F7B3A}.err{color:#D7263D}
 </style>
 </head>
 <body>
@@ -43,10 +48,15 @@ a{color:var(--pine)}
     <select id="type"><option value="">All types</option><option>Texas State Park</option><option>State Natural Area</option><option>Army COE campground</option><option>National Forest campground</option><option>National Park campground</option><option>Federal campground</option></select>
     <label for="region" style="position:absolute;width:1px;height:1px;overflow:hidden">Region</label>
     <select id="region"><option value="">All regions</option></select>
+    <label for="rated" style="position:absolute;width:1px;height:1px;overflow:hidden">Rating</label>
+    <select id="rated"><option value="">All ratings</option><option value="none">Not rated</option><option value="draft">Draft (not checked)</option><option value="3">3 Standout</option><option value="2">2 Solid</option><option value="1">1 Skip</option></select>
+    <label for="key" style="position:absolute;width:1px;height:1px;overflow:hidden">Owner key</label>
+    <input id="key" type="password" placeholder="Owner key (to save ratings)" autocomplete="off" style="width:220px">
     <span id="shown" style="color:var(--muted);font-size:13px"></span>
   </div>
   <div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
-  <p class="sub" style="margin-top:14px">Italic values are generated or estimated (not yet checked by hand). Open sites come from Recreation.gov for federal campgrounds; state parks have no availability data yet. Burn bans come from the Texas A&amp;M Forest Service feed. This page isn't linked from the site.</p>
+  <p class="sub" style="margin-top:14px"><b>Quality ratings</b> feed the score on the site, the social posts and the email (one method, in score.js): 3 Standout +4, 2 Solid 0, 1 Skip −10, not rated 0. Only parks rated 2 or 3 get the lesser-known boost or appear in social posts and the email. "Draft" means a first pass by Claude that you haven't checked yet; changing it saves it as yours. Enter the owner key (your refresh key) once to save; it stays on this device only.</p>
+  <p class="sub">Italic values are generated or estimated (not yet checked by hand). Open sites come from Recreation.gov for federal campgrounds; state parks have no availability data yet. Burn bans come from the Texas A&amp;M Forest Service feed. This page isn't linked from the site.</p>
 </div>
 <script>
 {
@@ -57,6 +67,8 @@ const TYPES={state:'Texas State Park',sna:'State Natural Area',coe:'Army COE cam
 const type=p=>TYPES[p.type]||(p.corps?'Army COE campground':(p.sna||/Natural Area/.test(p.name))?'State Natural Area':'Texas State Park');
 const COLS=[
  ['Park','name',p=>p.name],
+ ['Quality','q',p=>p.q||0,1],
+ ['Rating note','qNote',p=>p.qNote||''],
  ['Type','type',type],
  ['Region','r',p=>R[p.r]?.[0]||p.r],
  ['Popularity','pop',p=>p.pop,1],
@@ -74,14 +86,17 @@ const COLS=[
 ];
 let P=[],sortKey='name',dir=1;
 function render(){
-  const q=$('q').value.trim().toLowerCase(),t=$('type').value,r=$('region').value;
+  const q=$('q').value.trim().toLowerCase(),t=$('type').value,r=$('region').value,rt=$('rated').value;
+  const rOk=p=>!rt||(rt==='none'?!p.q:rt==='draft'?p.qBy==='draft':String(p.q)===rt);
   const col=COLS.find(c=>c[1]===sortKey);
-  const list=P.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(!t||type(p)===t)&&(!r||p.r===r))
+  const list=P.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(!t||type(p)===t)&&(!r||p.r===r)&&rOk(p))
     .sort((a,b)=>{const x=col[2](a),y=col[2](b);return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*dir});
   $('shown').textContent=list.length+' of '+P.length+' shown';
   $('head').innerHTML=COLS.map(c=>'<th scope="col" data-k="'+c[1]+'"'+(c[3]?' class="num"':'')+' aria-sort="'+(c[1]===sortKey?(dir>0?'ascending':'descending'):'none')+'">'+c[0]+(c[1]===sortKey?(dir>0?' ▲':' ▼'):'')+'</th>').join('');
   $('rows').innerHTML=list.map(p=>{const g=!p.curated?' class="gen"':'';const rg=R[p.r]||[p.r,'#999','#fff'];
     return '<tr><td class="name"><a href="https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lon+'">'+esc(p.name)+'</a></td>'
+    +'<td class="q"><select data-id="'+esc(p.id)+'" aria-label="Quality rating for '+esc(p.name)+'"><option value=""'+(p.q?'':' selected')+'>–</option>'+[3,2,1].map(n=>'<option value="'+n+'"'+(p.q===n?' selected':'')+'>'+n+' '+QL[n]+'</option>').join('')+'</select><small id="st-'+esc(p.id)+'">'+(p.qBy==='draft'?'draft':p.qBy==='ben'&&p.q?'yours':'')+'</small></td>'
+    +'<td class="qn"><input data-note="'+esc(p.id)+'" value="'+esc(p.qNote||'')+'" aria-label="Rating note for '+esc(p.name)+'" placeholder="Why (optional)"></td>'
     +'<td>'+esc(type(p))+'</td>'
     +'<td><span class="chip" style="background:'+rg[1]+';color:'+rg[2]+'">'+esc(rg[0])+'</span>'+(p.curated?'':' <span class="gen">est.</span>')+'</td>'
     +'<td class="num"><span'+g+'>'+esc(p.pop)+'</span></td>'
@@ -89,14 +104,29 @@ function render(){
     +'<td class="num">'+(p.real?(p.sites>0?esc(p.sites):({booked:'Booked',closed:'Closed',unknown:'Unavailable',firstcome:'First-come'}[p.avst]||(p.any?'One night':'Unavailable'))):(p.walkup?'First-come only':'<span class="gen">no data</span>'))+(p.siteCount?'<span class="gen"> / '+esc(p.siteCount)+'</span>':'')+'</td>'
     +'<td>'+esc(p.county?p.county.toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase()):'')+'</td>'
     +'<td>'+(p.ban?'Yes':'')+'</td>'
-    +COLS.slice(8,12).map(c=>'<td class="num">'+esc(c[2](p))+'</td>').join('')
+    +COLS.slice(10,14).map(c=>'<td class="num">'+esc(c[2](p))+'</td>').join('')
     +'<td class="hi">'+esc(p.hi)+'</td><td>'+esc(c2(p))+'</td><td>'+(p.curated?'Curated':'<span class="gen">State data</span>')+'</td></tr>'}).join('');
 }
 const c2=p=>p.lat.toFixed(3)+', '+p.lon.toFixed(3);
 $('head').addEventListener('click',e=>{const th=e.target.closest('th');if(!th)return;const k=th.dataset.k;dir=k===sortKey?-dir:1;sortKey=k;render()});
-['q','type','region'].forEach(i=>$(i).addEventListener('input',render));
+['q','type','region','rated'].forEach(i=>$(i).addEventListener('input',render));
+const QL={1:'Skip',2:'Solid',3:'Standout'};
+const KEY='wf:ownerkey';try{$('key').value=localStorage.getItem(KEY)||''}catch(e){}
+$('key').addEventListener('change',()=>{try{localStorage.setItem(KEY,$('key').value.trim())}catch(e){}});
+// Save a rating (and its note) as soon as it changes.
+async function save(id){
+  const p=P.find(x=>x.id===id),st=document.getElementById('st-'+id),key=$('key').value.trim();
+  const sel=document.querySelector('select[data-id="'+CSS.escape(id)+'"]'),note=document.querySelector('input[data-note="'+CSS.escape(id)+'"]');
+  if(!key){st.className='err';st.textContent='enter key above';return}
+  st.className='';st.textContent='saving…';
+  try{const r=await fetch('/api/ratings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key,id,q:sel.value?+sel.value:null,note:note.value})});
+    const j=await r.json();if(!r.ok)throw new Error(j.error||'not saved');
+    p.q=j.q??undefined;p.qNote=j.note;p.qBy='ben';st.className='saved';st.textContent='saved';
+  }catch(e){st.className='err';st.textContent=e.message==='Not allowed'?'wrong key':e.message||'not saved'}
+}
+$('rows').addEventListener('change',e=>{const id=e.target.dataset.id||e.target.dataset.note;if(id)save(id)});
 (async()=>{
-  try{const r=await fetch('/api/parks');if(!r.ok)throw 0;P=await r.json()}catch(e){try{P=await (await fetch('/parks.json')).json()}catch(e2){$('sub').textContent='Could not load the park list.';return}}
+  try{const r=await fetch('/api/parks',{cache:'no-store'});if(!r.ok)throw 0;P=await r.json()}catch(e){try{P=await (await fetch('/parks.json')).json()}catch(e2){$('sub').textContent='Could not load the park list.';return}}
   let W=null,S=null;
   try{const r=await fetch('/api/weekend');if(r.ok)W=await r.json()}catch(e){}
   try{const r=await fetch('/api/status');if(r.ok)S=await r.json()}catch(e){}
@@ -105,7 +135,7 @@ $('head').addEventListener('click',e=>{const th=e.target.closest('th');if(!th)re
   const fmt=t=>t?new Date(t).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'not yet';
   $('sub').textContent='Park list built '+fmt(S?.parkListBuilt)+' · forecast for '+(W?.weekend||'—')+', updated '+fmt(W?.updated);
   const n=f=>P.filter(f).length;
-  $('stats').innerHTML=[['Parks',P.length],['State parks',n(p=>type(p)==='Texas State Park')],['Natural areas',n(p=>type(p)==='State Natural Area')],['Army COE',n(p=>p.corps)],['Other federal',n(p=>p.type&&!['state','sna','coe'].includes(p.type))],['With forecast',n(p=>p.w)],['Curated by hand',n(p=>p.curated)],['In a burn ban county',n(p=>p.ban)],['Real availability',n(p=>p.real)],['Counties with bans',W?.bans?W.bans.counties.length:'–']]
+  $('stats').innerHTML=[['Parks',P.length],['State parks',n(p=>type(p)==='Texas State Park')],['Natural areas',n(p=>type(p)==='State Natural Area')],['Army COE',n(p=>p.corps)],['Other federal',n(p=>p.type&&!['state','sna','coe'].includes(p.type))],['With forecast',n(p=>p.w)],['Curated by hand',n(p=>p.curated)],['Rated 3 / 2 / 1',n(p=>p.q===3)+' / '+n(p=>p.q===2)+' / '+n(p=>p.q===1)],['Rated by you',n(p=>p.qBy==='ben'&&p.q)],['Not rated',n(p=>!p.q)],['In a burn ban county',n(p=>p.ban)],['Real availability',n(p=>p.real)],['Counties with bans',W?.bans?W.bans.counties.length:'–']]
     .map(([k,v])=>'<div><b>'+v+'</b>'+k+'</div>').join('');
   $('region').innerHTML+=Object.entries(R).map(([k,v])=>'<option value="'+k+'">'+v[0]+'</option>').join('');
   render();
