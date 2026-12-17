@@ -53,13 +53,13 @@ Brand: "Camp This Weekend" + "TEXAS" in small spaced capitals; logo is a tent in
 - Quality ratings (1 Skip −10, 2 Solid 0, 3 Standout +4, unrated 0) are set by Ben in `/admin/parks.html` (needs the owner key = REFRESH_KEY; saved in KV key `ratings`, backup at `/api/ratings?key=`). `public/ratings.json` holds bulk ratings (Ben approved the Dec 16 set, built from his Google Maps check; `by: "ben"`); ratings saved in the review table win. Unrated parks are left out of the file. Google ratings can't be pulled in or stored (Google's terms), so Ben checks Google by hand while rating.
 - The lesser-known boost (and the "Off the beaten path" chip) only applies to parks rated 2 or 3.
 - Score = weather (0–100) + quality + lesser-known adjustment (famous −8 … little-known +8) + open-sites adjustment
-  (6+ open +4, 3–5 open 0, 1–2 open −6, one night only −10, first-come only −4; no data 0). Above 90 it eases off by half.
+  (6+ open 0 for now (was +4; off until state parks have availability), 3–5 open 0, 1–2 open −6, one night only −10, first-come only −4; no data 0). Above 90 it eases off by half.
 - Booked campgrounds show as Full (gray), not a score.
 - Cards: Weather / Sites Fri–Sat / Extras columns (one row when the list is 860px+ wide, otherwise under the park name), tinted by campground type. Each column shows what it added to the score.
 - Extras: Burn ban, "Hidden gem" only for parks marked `"gem": true` in public/parks.json (hand-picked), otherwise "Off the beaten path" for popularity 1–2; Dark skies; one "best nearby" pick; Lakeside/Riverside/Beach from name and highlight; Remote (90+ mi from a city) / Close to town (<20 mi). Max 3.
 - Federal open sites are split by kind (electric, no hookups, tent, walk-in, shelter) from Recreation.gov's campsite types.
 
 ## Open to-dos
-- Once state park availability arrives, revisit how open sites are shown and weighted (state parks have far more sites than most COE campgrounds, so the open-site steps may need to be relative to size).
+- Once state park availability arrives, Ben wants availability re-weighted into the score for all parks (the +4 for plenty of open sites was turned off Dec 16, 2026 because only federal campgrounds could earn it; `PLENTY_BONUS` in public/score.js). Revisit how open sites are shown and weighted (state parks have far more sites than most COE campgrounds, so the open-site steps may need to be relative to size).
 - Waiting on replies from Aspira and Texas Parks and Wildlife about state park availability data (requested Dec 13, 2026).
 - The site shows only parks with a real forecast; there is no stand-in or sample weather anymore.

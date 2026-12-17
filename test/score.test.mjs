@@ -26,7 +26,7 @@ test('an unrated quiet campground with open sites no longer beats a rated park o
   const coe = S.scorePark(park({ id: 'coe', pop: 2, real: true, avst: 'open', sites: 30 }), home);
   const st = S.scorePark(park({ id: 'st', pop: 2, q: 3 }), home);
   assert.equal(coe.lkA, 0);
-  assert.equal(coe.avA, 4);
+  assert.equal(coe.avA, 0);   // no +4 for plenty of sites until state parks have availability
   assert.ok(st.score > coe.score);
 });
 
