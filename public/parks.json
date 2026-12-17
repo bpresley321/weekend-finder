@@ -44,7 +44,7 @@
 {"id": "pu", "name": "Purtis Creek State Park", "lon": -95.99, "lat": 32.36, "r": "pl", "corps": false, "pop": 2, "dark": false, "hi": "Catch-and-release lake"},
 {"id": "ei", "name": "Eisenhower State Park", "lon": -96.82, "lat": 33.81, "r": "pl", "corps": false, "pop": 2, "dark": false, "hi": "Lake Texoma"},
 {"id": "bo", "name": "Bonham State Park", "lon": -96.14, "lat": 33.55, "r": "pl", "corps": false, "pop": 1, "dark": false, "hi": "Mountain bike trails"},
-{"id": "mu", "name": "Murrell Park, Grapevine Lake", "lon": -97.07, "lat": 32.99, "r": "pl", "corps": true, "pop": 2, "dark": false, "hi": "Northshore Trail"},
+{"id": "mu", "name": "Murrell Park, Grapevine Lake", "lon": -97.07, "lat": 32.99, "r": "pl", "corps": true, "pop": 2, "dark": false, "hi": "Northshore Trail", "tentOnly": true},
 {"id": "lk", "name": "Lakeland Park, Lavon Lake", "lon": -96.46, "lat": 33.03, "r": "pl", "corps": true, "pop": 1, "dark": false, "hi": "Lakeside sites"},
 {"id": "fp", "name": "Fort Parker State Park", "lon": -96.53, "lat": 31.59, "r": "pl", "corps": false, "pop": 1, "dark": false, "hi": "Quiet lake"},
 {"id": "lw", "name": "Lake Whitney State Park", "lon": -97.37, "lat": 31.93, "r": "pl", "corps": false, "pop": 2, "dark": false, "hi": "Lakeside stargazing"},
