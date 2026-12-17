@@ -52,6 +52,8 @@ td.qn input{width:100%;min-width:180px;height:32px;padding:0 8px;border-radius:6
     <select id="rated"><option value="">All ratings</option><option value="none">Not rated</option><option value="draft">Draft (not checked)</option><option value="3">3 Standout</option><option value="2">2 Solid</option><option value="1">1 Skip</option></select>
     <label for="key" style="position:absolute;width:1px;height:1px;overflow:hidden">Owner key</label>
     <input id="key" type="password" placeholder="Owner key (to save ratings)" autocomplete="off" style="width:220px">
+    <button type="button" id="savekey" style="height:40px;padding:0 14px;border-radius:8px;border:0;background:var(--pine);color:var(--bg);font:inherit;font-weight:700;cursor:pointer">Save key</button>
+    <span id="keyst" role="status" style="font-size:13px"></span>
     <span id="shown" style="color:var(--muted);font-size:13px"></span>
   </div>
   <div class="scroll"><table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
@@ -112,6 +114,16 @@ $('head').addEventListener('click',e=>{const th=e.target.closest('th');if(!th)re
 ['q','type','region','rated'].forEach(i=>$(i).addEventListener('input',render));
 const QL={1:'Skip',2:'Solid',3:'Standout'};
 const KEY='wf:ownerkey';try{$('key').value=localStorage.getItem(KEY)||''}catch(e){}
+if($('key').value)$('keyst').textContent='Key saved on this device';
+// Save key: check it with the server, then remember it on this device.
+$('savekey').addEventListener('click',async()=>{const k=$('key').value.trim(),st=$('keyst');
+  if(!k){st.className='err';st.textContent='Type the key first';return}
+  st.className='';st.textContent='Checking…';
+  try{const r=await fetch('/api/ratings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:k,check:true})});
+    if(r.status===403){st.className='err';st.textContent='Wrong key';return}
+    try{localStorage.setItem(KEY,k)}catch(e){}
+    st.className='saved';st.textContent='✓ Key saved. Pick a rating to save it.';
+  }catch(e){st.className='err';st.textContent='Could not check the key. Try again.'}});
 $('key').addEventListener('change',()=>{try{localStorage.setItem(KEY,$('key').value.trim())}catch(e){}});
 // Save a rating (and its note) as soon as it changes.
 async function save(id){
