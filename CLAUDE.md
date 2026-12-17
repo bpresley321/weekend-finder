@@ -6,12 +6,12 @@ Brand: "Camp This Weekend" + "TEXAS" in small spaced capitals; logo is a tent in
 - Goal: first $100. Free core tool; paid "season pass" (~$10, one payment, no auto-renew) with "go" alerts, picks for your zip, watch list.
 - Lesser-known parks matter; "Hidden gem" only when hand-picked (low popularity can mean run-down parks).
 - Free Wednesday email = statewide picks + a "Near you" section for the reader's metro (5 editions, not per person). Season pass = fully personalized.
-- Social: one template, editions by audience. Statewide (Texas-wide FB groups, r/texas) and metro editions (Austin first; later DFW, Houston, San Antonio) using parks within ~2.5 h. Reddit: plain helpful write-up, link at the end, no scores/logo/promo, follow each subreddit's rules. Facebook groups: one image card with the top 3 + short caption. Ben posts by hand; Claude drafts.
+- Social: one template, editions by metro (Austin, DFW, Houston, San Antonio; parks within ~2.5 h), top 3 each. Reddit: short and upbeat, lead with the headline ("Sunny weekend ahead"), one sentence on how we score, then each pick with its score and one or two concrete facts. No links for now (avoid self-promotion), no logo, few caveats, no talk about what data we can't reach, and not just a weather forecast. Facebook groups: one statewide image card with the top 3 and scores + a one-line caption. Ben posts by hand; Claude drafts. First drafts: Claude Doc "Social post drafts: Dec 18–20 weekend".
 - Accuracy is the brand. Every published claim is pressure-tested: forecasts against api.weather.gov, open sites against Recreation.gov with an "as of" time, burn bans against the Forest Service list, drive times rounded with "about". No unverifiable color ("falls are running", "best fall color"). List anything unverified for Ben.
 - Ben prefers mockups before changes to the live site, and short answers on his phone.
 
 ## In progress / next
-- Mock up (from real data, pressure-tested): this week's statewide social post, Austin r/Austin post, Facebook image card, and the email. Then set up a Wednesday-morning scheduled task that drafts them for Ben to review and post.
+- Mock up the email (social posts are drafted). Then set up a Wednesday-morning scheduled task that drafts them for Ben to review and post.
 - Needs network access from Claude's workspace: Ben is adding weekend-finder.benpresley.workers.dev and api.weather.gov to Settings > Capabilities (the shell can't reach them otherwise; WebFetch only gives summaries).
 - Mockups so far (claude.ai artifacts): header skyline, results cards, logo/title bar, Wednesday email (made-up numbers; cut the unverifiable claims).
 
