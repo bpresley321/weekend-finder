@@ -123,7 +123,8 @@ export default {
           parts: { weather: Math.round(p.ws), quality: p.qA, lesserKnown: p.lkA, sites: p.avA },
           quality: p.q ?? null, qualityBy: p.qBy || null, driveHours: Math.round(p.h * 10) / 10,
           forecast: { hi: p.w.hi, lo: p.w.lo, rain: p.w.rain, gust: p.w.gust },
-          sites: p.real ? { open: p.sites, status: p.avst, asOf: L.avail[p.id]?.at || null } : null,
+          sites: p.real ? { open: p.sites, cabins: p.cabins || 0, status: p.avst, asOf: L.avail[p.id]?.at || null } : null,
+          tentOnly: Score.tentOnly(p), walkInOnly: Score.walkInOnly(p),
           burnBan: !!p.ban, book: p.book || null, highlight: p.hi || ''
         }))
       }, 200, { 'Cache-Control': 'public, max-age=300' });
@@ -339,7 +340,7 @@ async function refresh(env, { rebuildParks = false } = {}) {
   const nights = weekendNights(win), long = longNights(win);   // Fri–Sat, and Thu–Sat while Thursday is ahead
   const fed = parks.map(p => ({ p, fid: facilityId(p) })).filter(x => x.fid)
     .filter(x => { const a = data.avail[x.p.id];
-      return !a || (!a.none && (!a.status || !a.kinds || (long && !a.long) || Date.now() - Date.parse(a.at) > AVAIL_MAX_AGE)); }) // missing fields = checked before those existed
+      return !a || (!a.none && (!a.status || !a.kinds || !a.layout || (long && !a.long) || Date.now() - Date.parse(a.at) > AVAIL_MAX_AGE)); }) // missing fields = checked before those existed
     .sort((a, b) => (data.avail[a.p.id]?.at || '').localeCompare(data.avail[b.p.id]?.at || ''));
   for (const { p, fid } of fed) {
     const urls = monthUrls(fid, long || nights);

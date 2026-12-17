@@ -60,3 +60,15 @@ test('ratingFromBody validates', () => {
   assert.equal(ratingFromBody({ id: 'a', q: '3', note: ' ok ' }, ids).record.q, 3);
   assert.equal(ratingFromBody({ id: 'a', q: null }, ids).record.q, null);
 });
+
+test('hidden: closed and day-use; tent only from hand check or site layout', () => {
+  assert.equal(S.hidden({ avst: 'dayuse' }), true);
+  assert.equal(S.hidden({ avst: 'closed' }), true);
+  assert.equal(S.hidden({ avst: 'open' }), false);
+  assert.equal(S.tentOnly({ tentOnly: true }), true);
+  assert.equal(S.tentOnly({ layout: { tent: 4, walkin: 2 } }), true);
+  assert.equal(S.tentOnly({ layout: { tent: 4, electric: 1 } }), false);
+  assert.equal(S.walkInOnly({ layout: { walkin: 3 } }), true);
+  const parks = [{ id: 'a', lon: -97.74, lat: 30.27, w: { hi: [70, 70, 70], lo: [50, 50], rain: 0, ovr: 0, gust: 10, cloud: 10 }, live: true, avst: 'dayuse' }];
+  assert.equal(S.rank(parks, { lon: -97.74, lat: 30.27 }).length, 0);
+});

@@ -162,7 +162,10 @@ export function ridbParks(facilities, curated) {
       pop: c?.pop ?? TYPE_POP[type],
       dark: false,
       hi: c?.hi || '',
-      book: `https://www.recreation.gov/camping/campgrounds/${f.FacilityID}`,
+      // Reservable campgrounds have a Recreation.gov page; first-come ones don't (the link 404s), so send people to the map.
+      book: f.Reservable === false ? `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(5)},${lon.toFixed(5)}`
+        : `https://www.recreation.gov/camping/campgrounds/${f.FacilityID}`,
+      ...(c?.tentOnly ? { tentOnly: true } : {}),   // hand-checked: no RVs or trailers
       siteCount: f.sites ?? null,   // individual overnight sites, from the export
       curated: !!c
     });

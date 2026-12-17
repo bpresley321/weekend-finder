@@ -62,6 +62,7 @@ const applyWeekend = (p, L, { thu = false, bans = null } = {}) => {
   let a = L && L.avail && L.avail[p.id]; if (thu && a && !a.none) a = a.long || null; // not yet checked for Thursday: no data
   p.walkup = !!(a && a.none); p.real = !!a && !a.none; p.sites = p.real ? a.both : null; p.any = p.real ? a.any : 0; p.fcfs = p.real ? a.fcfs : 0; p.kinds = p.real ? a.kinds : null;
   p.avst = p.real ? (a.status || (a.both || a.any ? 'open' : a.fcfs ? 'firstcome' : 'unknown')) : null;
+  p.cabins = p.real ? a.cabins || 0 : 0; p.layout = p.real ? a.layout || null : null;
   if (bans) p.ban = bans.has(String(p.county || '').toUpperCase());
   return p;
 };
@@ -75,13 +76,19 @@ const scorePark = (p, home, type = 'all') => {
   const s = Math.max(0, Math.min(100, raw > 90 ? 90 + (raw - 90) / 2 : raw));
   return { ...p, h, ws, qA, lkA, avA, score: Math.round(s), full: !!p.real && p.avst === 'booked' };
 };
+// Closed for these dates, or day-use only (no individual overnight sites on Recreation.gov): left out everywhere.
+const hidden = p => p.avst === 'closed' || p.avst === 'dayuse';
+// Tent only: checked by hand (tentOnly in parks.json), or every bookable site on Recreation.gov is tent or walk-in.
+const tentOnly = p => !!p.tentOnly || (!!p.layout && Object.keys(p.layout).length > 0 && Object.keys(p.layout).every(k => k === 'tent' || k === 'walkin'));
+const walkInOnly = p => !!p.layout && Object.keys(p.layout).length > 0 && Object.keys(p.layout).every(k => k === 'walkin');
+
 // Full campgrounds last, then by score, then by open sites.
 const byRank = (a, b) => (a.full - b.full) || (b.score - a.score) || ((b.sites || 0) - (a.sites || 0));
 
 // Rank parks within a drive. parks must already have applyWeekend run on them.
 const rank = (parks, { lon, lat, hrs = 99, type = 'all', filter = () => true }) =>
   parks.filter(p => p.live).map(p => scorePark(p, { lon, lat }, type))
-    .filter(p => p.avst !== 'closed' && p.h <= hrs && filter(p)).sort(byRank);
+    .filter(p => !hidden(p) && p.h <= hrs && filter(p)).sort(byRank);
 
-globalThis.CTWScore = { live, fromLive, weather, chill, qAdj, lkAdj, avAdj, rated, shareable, miles, driveHours, applyWeekend, banSet, scorePark, byRank, rank };
+globalThis.CTWScore = { live, fromLive, weather, chill, qAdj, lkAdj, avAdj, rated, shareable, hidden, tentOnly, walkInOnly, miles, driveHours, applyWeekend, banSet, scorePark, byRank, rank };
 })();
