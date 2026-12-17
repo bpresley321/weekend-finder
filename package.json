@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev --test-scheduled",
     "deploy": "wrangler deploy",
-    "test": "node --test test/weather.test.mjs test/parks.test.mjs test/bans.test.mjs test/availability.test.mjs test/federal-export.test.mjs"
+    "test": "node --test test/weather.test.mjs test/parks.test.mjs test/bans.test.mjs test/availability.test.mjs test/federal-export.test.mjs test/score.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

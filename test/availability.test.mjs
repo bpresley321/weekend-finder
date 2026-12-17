@@ -27,7 +27,7 @@ test('counts sites open both nights, either night, and first-come', () => {
     e: site('GROUP STANDARD AREA', 'Available', 'Available'),
     f: site('MANAGEMENT', 'Available', 'Available')
   } };
-  assert.deepEqual(summarizeAvailability([mo], ['2026-12-18', '2026-12-19']), { both: 1, any: 2, fcfs: 1, reserved: 1, closed: 0, total: 4, status: 'open', kinds: { [siteKind(Object.values(mo.campsites).find(x => Object.values(x.availabilities || {}).every(v => v === 'Available'))?.campsite_type)]: 1 } });
+  assert.deepEqual(summarizeAvailability([mo], ['2026-12-18', '2026-12-19']), { both: 1, any: 2, fcfs: 1, reserved: 1, closed: 0, total: 4, status: 'open', kinds: { electric: 1 }, cabins: 0, layout: { electric: 2, tent: 1, walkin: 1 } });
 });
 
 test('tells closed-for-the-season from booked', () => {
@@ -36,7 +36,8 @@ test('tells closed-for-the-season from booked', () => {
   assert.equal(summarizeAvailability([{ campsites: many(30, 'Not Available', 'Not Available') }], nights).status, 'closed');
   assert.equal(summarizeAvailability([{ campsites: many(30, 'Reserved', 'Reserved') }], nights).status, 'booked');
   assert.equal(summarizeAvailability([{ campsites: { ...many(3, 'Reserved', 'Reserved') } }], nights).status, 'booked');
-  assert.equal(summarizeAvailability([{ campsites: { g: { campsite_type: 'GROUP STANDARD ELECTRIC', availabilities: {} } } }], nights).status, 'unknown');
+  assert.equal(summarizeAvailability([{ campsites: { g: { campsite_type: 'GROUP STANDARD ELECTRIC', availabilities: {} } } }], nights).status, 'dayuse');
+  assert.equal(summarizeAvailability([{ campsites: {} }], nights).status, 'unknown');
   assert.equal(summarizeAvailability([{ campsites: { d: { campsite_type: 'PICNIC', type_of_use: 'Day', availabilities: {} } } }], nights).total, 0);
 });
 
@@ -55,4 +56,22 @@ test('long weekend nights start Thursday', () => {
   const win = weekendWindow(new Date('2026-12-16T18:00:00Z'));
   assert.deepEqual(longNights(win), ['2026-12-17', '2026-12-18', '2026-12-19']);
   assert.equal(longNights(weekendWindow(new Date('2026-12-19T18:00:00Z'))), null);
+});
+
+test('leaves out equestrian and boat-in sites; counts cabins on their own', () => {
+  const av = { '2026-12-18T00:00:00Z': 'Available', '2026-12-19T00:00:00Z': 'Available' };
+  const r = summarizeAvailability([{ campsites: {
+    a: { campsite_type: 'STANDARD NONELECTRIC', availabilities: av },
+    b: { campsite_type: 'EQUESTRIAN NONELECTRIC', availabilities: av },
+    c: { campsite_type: 'BOAT IN', availabilities: av },
+    d: { campsite_type: 'CABIN NONELECTRIC', availabilities: av },
+    e: { campsite_type: 'OVERNIGHT SHELTER ELECTRIC', availabilities: av }
+  } }], ['2026-12-18', '2026-12-19']);
+  assert.deepEqual([r.both, r.cabins, r.total], [1, 2, 3]);
+  assert.deepEqual(r.kinds, { standard: 1 });
+});
+
+test('Mustang-style day-use park: only a day-use group shelter on the calendar', () => {
+  const r = summarizeAvailability([{ campsites: { x: { campsite_type: 'GROUP STANDARD ELECTRIC', type_of_use: 'Day', availabilities: { '2026-12-18T00:00:00Z': 'Not Reservable' } } } }], ['2026-12-18', '2026-12-19']);
+  assert.equal(r.status, 'dayuse');
 });

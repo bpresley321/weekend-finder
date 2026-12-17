@@ -67,7 +67,7 @@ function roughTexas(lon, lat) {
 // Campsites people can book for a night on their own: not group, day-use, picnic, staff or parking spots.
 export const INDIVIDUAL_OVERNIGHT = s =>
   /^overnight$/i.test(s.TypeOfUse || 'Overnight') &&
-  !/group|management|picnic|parking|mooring|day use/i.test(s.CampsiteType || '') &&
+  !/group|management|picnic|parking|mooring|day use|equestrian|horse|boat[ -]?in/i.test(s.CampsiteType || '') &&
   !(/shelter/i.test(s.CampsiteType || '') && !/overnight shelter/i.test(s.CampsiteType || ''));
 
 export function siteCounts(campsites) {
@@ -92,7 +92,10 @@ export function buildFederal(facilities, organizations, index, orgEntities = [],
     if (/^false$/i.test(f.Enabled || '')) continue;
     const lat = +f.FacilityLatitude, lon = +f.FacilityLongitude;
     if (!(lat > 25.5 && lat < 37 && lon > -107 && lon < -93)) continue;   // quick box first
-    const county = index ? (countyOf(index, lon, lat) || nearestCounty(index, lon, lat)) : null;
+    // Inside a Texas county, or, only along the Rio Grande (south of 32°N, west of 97°W), within ~15 miles of one:
+    // the simplified county outlines can leave river campgrounds like Big Bend's Cottonwood just outside. Elsewhere
+    // the nearest-county fallback pulled in Oklahoma and Arkansas campgrounds across the Red River (Lake Texoma, Millwood).
+    const county = index ? (countyOf(index, lon, lat) || (lat < 32 && lon < -97 ? nearestCounty(index, lon, lat) : null)) : null;
     if (index ? !county : !roughTexas(lon, lat)) continue;               // Texas only
     const c = counts.get(String(f.FacilityID));
     if (c && c.individual === 0) continue;   // day-use, group-only or picnic areas: nothing to book for a night
@@ -108,7 +111,18 @@ export function buildFederal(facilities, organizations, index, orgEntities = [],
       county
     });
   }
-  return out.sort((a, b) => a.FacilityName.localeCompare(b.FacilityName));
+  return dedupe(out).sort((a, b) => a.FacilityName.localeCompare(b.FacilityName));
+}
+
+// Recreation.gov sometimes lists one campground twice: an old first-come record next to the bookable one
+// (Mustang - Bear Creek next to Bear Creek), or two records with the same name (Sanford Yake, Tejas Wilderness).
+// Within half a mile, drop a non-reservable record when a reservable one is there or the names match.
+export function dedupe(list) {
+  const norm = n => n.toLowerCase().replace(/\(.*?\)|\bcampgrounds?\b|\bpark\b|[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const mi = (a, b) => 69 * Math.hypot(a.FacilityLatitude - b.FacilityLatitude, (a.FacilityLongitude - b.FacilityLongitude) * Math.cos(a.FacilityLatitude * Math.PI / 180));
+  const rank = x => [x.Reservable ? 1 : 0, x.sites || 0, -Number(x.FacilityID)];
+  const better = (a, b) => { const ra = rank(a), rb = rank(b); for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i] > rb[i]; return false; };
+  return list.filter(x => x.Reservable || !list.some(y => y !== x && mi(x, y) < 0.5 && (y.Reservable || norm(y.FacilityName) === norm(x.FacilityName)) && better(y, x)));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

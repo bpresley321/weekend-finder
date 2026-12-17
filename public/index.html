@@ -193,6 +193,7 @@ form.q{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px
   </section>
 </div>
 
+<script src="score.js"></script>
 <script>
 {
 const R={hc:{n:'Hill Country',c:'#8FA36B',f:'#17200C'},pl:{n:'Prairies & Lakes',c:'#D8A657',f:'#3A2A00'},pw:{n:'Piney Woods',c:'#2F5D3A',f:'#FFFFFF'},gc:{n:'Gulf Coast',c:'#2E7D86',f:'#FFFFFF'},st:{n:'South Texas',c:'#B5533C',f:'#FFFFFF'},bb:{n:'Big Bend Country',c:'#C67A3C',f:'#FFFFFF'},pp:{n:'Panhandle Plains',c:'#A88B5B',f:'#1F1608'}};
@@ -203,33 +204,10 @@ let ZIPS={};
 const TYPES={state:'Texas State Park',sna:'State Natural Area',coe:'Army COE campground',usfs:'National Forest campground',nps:'National Park campground',fws:'Wildlife Refuge campground',blm:'BLM campground',fed:'Federal campground'};
 const nearTown=(lo,la)=>{let b=null,bd=1e9;for(const t of TOWNS){const d=miles(lo,la,t[1],t[2]);if(d<bd){bd=d;b=t}}return bd<=25?b[0]:null};
 
-const live=L=>L&&L.lo&&L.lo.every(v=>v!=null)&&L.hi&&L.hi.some(v=>v!=null);
-const fromLive=(L,thu)=>{const h=L.hi.filter(v=>v!=null),w={hi:L.hi.map(v=>v??Math.max(...h)),lo:L.lo,rain:L.rain??0,ovr:L.ovr??0,gust:L.gust??L.wind??10,wind:L.wind,cloud:L.cloud??30};
-  // Long weekend: fold Thursday night (5 p.m. Thu to noon Fri) into the lows, rain, wind and sky.
-  if(thu&&L.thu&&L.thu.lo!=null){const t=L.thu,mean=(a,b)=>a==null?b:b==null?a:(a*2+b)/3;
-    w.lo=[t.lo,...w.lo];w.rain=Math.max(w.rain,t.rain??0);w.ovr=Math.max(w.ovr,t.rain??0);w.gust=Math.max(w.gust,t.gust??0);w.wind=mean(w.wind,t.wind);w.cloud=mean(w.cloud,t.cloud)}
-  return w};
+// Scoring lives in score.js, shared with the social and email picks (one method everywhere).
+const {live,weather,chill,applyWeekend,banSet,miles,scorePark,byRank,hidden,tentOnly,walkInOnly}=CTWScore;
 let NL='Fri–Sat';   // the nights we're showing: Fri–Sat, or Thu–Sat for a long weekend
-
-const cl=v=>Math.max(0,Math.min(100,v));
-const sLow=t=>{let s;if(t>=45&&t<=70)s=100-Math.abs(t-57)*.8;else if(t<45){s=90.4-(45-t)*3.5;if(t<32)s-=(32-t)*3}else s=89.6-(t-70)*4;return cl(s)};
-const sDay=h=>cl(h>88?80.8-(h-88)*3:100-Math.abs(h-72)*1.2);
-const WT={tent:{rain:.35,low:.25,wind:.15,day:.15,sky:.10},rv:{rain:.20,low:.10,wind:.20,day:.30,sky:.20}};
-WT.all=Object.fromEntries(Object.keys(WT.tent).map(k=>[k,(WT.tent[k]+WT.rv[k])/2]));
-const chill=(t,v)=>t<=50&&v>3?Math.round(35.74+.6215*t-35.75*v**.16+.4275*t*v**.16):t;
-const weather=(w,type)=>{const lo0=Math.min(...w.lo),fl=chill(lo0,w.wind??w.gust*.6),lo=type==='rv'?lo0:type==='tent'?fl:(lo0+fl)/2,hi=w.hi.reduce((a,b)=>a+b,0)/3,maxHi=Math.max(...w.hi);
-  const s={rain:cl(100-w.rain*1.4-w.ovr*.4),low:sLow(lo),wind:cl(100-Math.max(0,w.gust-10)*2.5),day:sDay(hi),sky:cl(100-w.cloud*.6)};
-  let t=Object.keys(s).reduce((a,k)=>a+s[k]*WT[type][k],0);
-  if(maxHi>=95&&lo>72)t-=15;
-  if(w.gust>=40)t=Math.min(t,40);
-  return t};
-// Lesser-known: famous parks -8, little-known +8 (popularity 1 to 5).
-const lkAdj=pop=>Math.round((3-(pop??3))*4);
-// Open sites, where we have real availability: plenty open +4, a few 0, one or two -6, one night only -10, first-come only -4.
-// No data (state parks for now) adds nothing. Booked campgrounds show as Full instead of a score.
-const avAdj=p=>!p.real||!['open','firstcome'].includes(p.avst)?0:p.sites>=6?4:p.sites>=3?0:p.sites>0?-6:p.any>0?-10:p.fcfs?-4:0;
 const sgn=n=>(n>0?'+':'−')+Math.abs(n);
-const miles=(a,b,c,d)=>{const r=Math.PI/180,x=Math.sin((d-b)*r/2)**2+Math.cos(b*r)*Math.cos(d*r)*Math.sin((c-a)*r/2)**2;return 7918*Math.asin(Math.sqrt(x))};
 const fmtH=h=>{const m=Math.max(5,Math.round(h*60/5)*5);return m<60?m+'m':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')};
 const tier=(s,full)=>full?{n:'Full',bg:'#A3A3A3',fg:'#1E1E1E'}:s>=85?{n:'Great',bg:'#0F7B3A',fg:'#FFFFFF'}:s>=70?{n:'Good',bg:'#6CBF5B',fg:'#0F2A0A'}:s>=55?{n:'Fair',bg:'#F2B705',fg:'#3A2A00'}:{n:'Low',bg:'#D7263D',fg:'#FFFFFF'};
 const titleCounty=c=>String(c||'').toLowerCase().replace(/\b[a-z]/g,m=>m.toUpperCase());
@@ -257,12 +235,9 @@ function run(){
   const hrs=+$('hrs').value,type='all',noBan=$('ban').checked,dark=$('dark').checked,kind=$('kind').value;
   const kindOf=p=>p.type||(p.corps?'coe':p.sna?'sna':'state');
   const kindOk=p=>{const k=kindOf(p);return kind==='all'||(kind==='stateall'?(k==='state'||k==='sna'):kind==='fedall'?!(k==='state'||k==='sna'):k===kind)};
-  rows=P.map(p=>{const d=miles(home[1],home[2],p.lon,p.lat),h=d*1.25/55,ws=weather(p.w,type);
-    // Weather is the base score. Lesser-known and open sites nudge it up or down, so weather mostly sets the color.
-    const lkA=lkAdj(p.pop),avA=avAdj(p),raw=ws+lkA+avA,s=Math.max(0,Math.min(100,raw>90?90+(raw-90)/2:raw)); // ease off above 90 so few parks tie at 100
-    return {...p,h,ws,lkA,avA,score:Math.round(s),full:!!p.real&&p.avst==='booked'}})
-   .filter(p=>p.avst!=='closed'&&p.h<=hrs&&(!noBan||!p.ban)&&(!dark||p.dark)&&kindOk(p))
-   .sort((a,b)=>(a.full-b.full)||(b.score-a.score)||((b.sites||0)-(a.sites||0)));
+  rows=P.map(p=>scorePark(p,{lon:home[1],lat:home[2]},type))
+   .filter(p=>!hidden(p)&&p.h<=hrs&&(!noBan||!p.ban)&&(!dark||p.dark)&&kindOk(p))
+   .sort(byRank);
   const vkey=home[1]+','+home[2]+','+hrs;if(vkey!==view.key){view={z:1,px:0,py:0,k:1,key:vkey}}
   badges();list();outlook(type);draw();
 }
@@ -284,7 +259,8 @@ function sitesCell(p){
   if(!p.real)return['Check booking site','No live data yet'];
   if(p.avst==='booked')return['Booked','All sites reserved'];
   if(p.avst==='unknown')return['Unavailable',"Couldn't confirm"];
-  if(p.sites>0){const k=Object.entries(p.kinds||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=>n+' '+(KIND[k]||k));return[p.sites+' open',k.length?k.slice(0,3).join(' · '):'Both nights']}
+  if(p.sites>0){const k=Object.entries(p.kinds||{}).filter(([k])=>k!=='shelter').sort((a,b)=>b[1]-a[1]).map(([k,n])=>n+' '+(KIND[k]||k));return[p.sites+' open',k.length?k.slice(0,3).join(' · '):'Both nights',p.cabins?'Also '+p.cabins+' cabin'+(p.cabins===1?'':'s')+' or shelter'+(p.cabins===1?'':'s'):'']}
+  if(p.cabins>0)return['Cabins only',p.cabins+' cabin'+(p.cabins===1?'':'s')+' or shelter'+(p.cabins===1?'':'s')+' open'];
   if(p.any>0)return[NL==='Fri–Sat'?'One night only':'Some nights only',NL==='Fri–Sat'?'Fri or Sat, not both':'Not all three nights'];
   if(p.fcfs)return['First-come','Sites open, no reservations'];
   return['Unavailable',"Couldn't confirm"];
@@ -294,7 +270,8 @@ function extras(p){
   const c=[];
   if(p.ban)c.push(['warn','Burn ban']);
   if(p.gem)c.push(['gem','Hidden gem']);
-  else if((p.pop??3)<=2)c.push(['','Off the beaten path']);
+  else if((p.pop??3)<=2&&p.q>=2)c.push(['','Off the beaten path']);   // only for parks rated solid or better
+  if(walkInOnly(p))c.push(['','Walk-in sites only']);else if(tentOnly(p))c.push(['','Tent only']);
   if(p.dark)c.push(['','Dark skies']);
   if(p.picks&&p.picks[0])c.push(['pick',p.picks[0]]);   // at most one 'best nearby' per card
   const t=(p.name+' '+(p.hi||'')).toLowerCase();
@@ -308,16 +285,16 @@ function list(){
   $('count').textContent=rows.length+' '+({all:'park',stateall:'state park',fedall:'federal campground',coe:'Army COE campground',usfs:'national forest campground',nps:'national park campground'}[$('kind').value]||'park')+(rows.length===1?'':'s')+' within '+$('hrs').selectedOptions[0].text.replace('Up to ','');
   if(!rows.length){$('list').innerHTML='<div class="empty">No parks match. Try a longer drive time or clear a filter.</div>';return}
   $('list').innerHTML='<div class="cols" aria-hidden="true"><span>Score</span><span>Park</span><span>Weather</span><span>Sites '+NL+'</span><span>Extras</span><span></span></div>'
-  +rows.map(p=>{const t=tier(p.score,p.full),wt=tier(p.ws,false),rg=R[p.r],lo=Math.min(...p.w.lo),fl=chill(lo,p.w.wind??p.w.gust*.6),k=typeKey(p),[sb,ss]=sitesCell(p),ex=extras(p);
+  +rows.map(p=>{const t=tier(p.score,p.full),wt=tier(p.ws,false),rg=R[p.r],lo=Math.min(...p.w.lo),fl=chill(lo,p.w.wind??p.w.gust*.6),k=typeKey(p),[sb,ss,s3]=sitesCell(p),ex=extras(p);
     return '<article class="card k-'+k+'" data-id="'+p.id+'"><div class="sc" style="background:'+t.bg+';color:'+t.fg+'">'+(p.full?'–':p.score)+'<small>'+(p.full?'Full':'Score')+'</small></div>'
     +'<div class="park"><span class="type">'+esc(TYPE_SHORT[k]||'Campground')+'</span><h3><button type="button" data-pick="'+p.id+'">'+esc(p.name)+'</button></h3>'
     +'<div class="meta">'+esc((rg?rg.n+' · ':'')+fmtH(p.h)+' away'+(p.hi?' · '+p.hi:''))+'</div></div>'
-    +'<a class="book'+(p.full?' watch':'')+'" href="'+esc(p.book||(p.corps?'https://www.recreation.gov/':'https://texasstateparks.reserveamerica.com/'))+'">'+(p.full||p.avst==='unknown'?'Check':p.walkup?'Details':p.real?'Book':'Check & book')+'</a>'
+    +'<a class="book'+(p.full?' watch':'')+'" href="'+esc(p.book||(p.corps?'https://www.recreation.gov/':'https://texasstateparks.reserveamerica.com/'))+'">'+(p.full||p.avst==='unknown'?'Check':p.walkup?'Map':p.real?'Book':'Check & book')+'</a>'
     +'<div class="trio">'
     +'<div class="cell"><span class="lab">Weather</span><div class="big"><span class="dot" style="background:'+wt.bg+'"></span>'+wt.n+'</div>'
       +'<div class="small">'+Math.max(...p.w.hi)+'° / '+lo+'°'+(lo-fl>=3?' (feels '+fl+'°)':'')+' · '+p.w.rain+'% rain · '+p.w.gust+' mph</div><div class="adj">Weather '+Math.round(p.ws)+'</div></div>'
-    +'<div class="cell"><span class="lab">Sites '+NL+'</span><div class="big">'+esc(sb)+'</div><div class="small">'+esc(ss)+'</div>'+adjLine(p.avA,'sites')+'</div>'
-    +'<div class="cell"><span class="lab">Extras</span><div class="chips">'+ex.map(([c,x])=>'<span class="chip '+c+'">'+esc(x)+'</span>').join('')+'</div>'+adjLine(p.lkA,p.lkA>0?'lesser-known':'well-known')+'</div>'
+    +'<div class="cell"><span class="lab">Sites '+NL+'</span><div class="big">'+esc(sb)+'</div><div class="small">'+esc(ss)+'</div>'+(s3?'<div class="small">'+esc(s3)+'</div>':'')+adjLine(p.avA,'sites')+'</div>'
+    +'<div class="cell"><span class="lab">Extras</span><div class="chips">'+ex.map(([c,x])=>'<span class="chip '+c+'">'+esc(x)+'</span>').join('')+'</div>'+adjLine(p.qA,p.qA>0?'standout':'quality')+adjLine(p.lkA,p.lkA>0?'lesser-known':'well-known')+'</div>'
     +'</div></article>'}).join('');
 }
 
@@ -442,10 +419,7 @@ let LD=null;
 function applyNights(){
   const thu=$('thu').checked&&!!(LD&&LD.weekendLong);NL=thu?'Thu–Sat':'Fri–Sat';
   if(LD)$('dates').options[0].textContent=thu?LD.weekendLong:LD.weekend;
-  P.forEach(p=>{const x=LD&&LD.parks&&LD.parks[p.id];if(live(x))p.w=fromLive(x,thu);
-    let a=LD&&LD.avail&&LD.avail[p.id];if(thu&&a&&!a.none)a=a.long||null;   // not yet checked for Thursday: show as no data
-    p.walkup=!!(a&&a.none);p.real=!!a&&!a.none;p.sites=p.real?a.both:null;p.any=p.real?a.any:0;p.fcfs=p.real?a.fcfs:0;p.kinds=p.real?a.kinds:null;
-    p.avst=p.real?(a.status||(a.both||a.any?'open':a.fcfs?'firstcome':'unknown')):null});
+  P.forEach(p=>applyWeekend(p,LD,{thu}));   // a campground not yet checked for Thursday shows as no data
 }
 $('thu').addEventListener('change',()=>{applyNights();savePrefs();run()});
 async function boot(){
@@ -457,7 +431,7 @@ async function boot(){
   let n=0;P.forEach(p=>{const x=L&&L.parks&&L.parks[p.id];if(live(x)){p.live=1;n++}});
   const pending=P.length-n;
   if(!n){$('olabel').textContent='Loading';$('otext').textContent='Forecasts are loading. Check back in a few minutes.';$('count').textContent='Parks';$('list').innerHTML='';return}
-  const BAN=L&&L.bans&&Array.isArray(L.bans.counties)?new Set(L.bans.counties.map(c=>c.toUpperCase())):null;
+  const BAN=banSet(L);
   P.forEach(p=>{p.ban=BAN?BAN.has(String(p.county||'').toUpperCase()):false});
   applyNights();
   const nAvail=P.filter(p=>p.real).length;

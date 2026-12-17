@@ -6,11 +6,25 @@ import federalExport from '../public/federal-campgrounds.json'; // weekly, from 
 import { weekendWindow, summarize } from './weather.js';
 import { TPWD_CAMPGROUNDS_URL, buildParkList, ridbUrl, RIDB_PAGE, ridbParks, mergeFederal } from './parks.js';
 import { weekendNights, longNights, monthUrls, facilityId, summarizeAvailability } from './availability.js';
+import draftRatings from '../public/ratings.json'; // first-pass quality ratings; saved ones in KV win
+import { mergeRatings, ratingFromBody } from './ratings.js';
+import '../public/score.js'; // the one scoring method, shared with the site: sets globalThis.CTWScore
 import { BURN_BAN_FEED, BURN_BAN_PAGE, COUNTIES_URL, decodeFeed, parseBurnBans, countyIndex, countyOf, nearestCounty } from './bans.js';
 
 const BANS_MAX_AGE = 6 * 3600e3;   // check the burn ban feed every 6 hours
 const WX_MAX_AGE = 3 * 3600e3;     // refresh each park's forecast every 3 hours
 const AVAIL_MAX_AGE = 12 * 3600e3; // check each federal campground's availability about twice a day
+
+const Score = globalThis.CTWScore;
+
+// Metro editions for social posts and the email: center point, and parks within about 2.5 hours.
+const METROS = {
+  statewide: { name: 'Texas', lon: -97.74, lat: 30.27, hrs: 99 },
+  austin: { name: 'Austin', lon: -97.74, lat: 30.27, hrs: 2.5 },
+  dfw: { name: 'Dallas–Fort Worth', lon: -96.97, lat: 32.78, hrs: 2.5 },
+  houston: { name: 'Houston', lon: -95.37, lat: 29.76, hrs: 2.5 },
+  'san-antonio': { name: 'San Antonio', lon: -98.49, lat: 29.42, hrs: 2.5 }
+};
 
 const PARKS_MAX_AGE = 7 * 24 * 3600e3; // rebuild the park list weekly
 
@@ -66,8 +80,54 @@ export default {
 
     // Manual refresh: /api/refresh?key=YOUR_REFRESH_KEY  (add &rebuild to also rebuild the park list now)
     if (url.pathname === '/api/parks') {
-      const { list } = await getParks(env, { build: false });
+      const list = await ratedParks(env);
       return json(list, 200, { 'Cache-Control': 'public, max-age=600' });
+    }
+
+    // Quality ratings from the review table. Save: POST {key, id, q: 1|2|3|null, note}.
+    // Backup of every hand-set rating: GET /api/ratings?key=YOUR_REFRESH_KEY
+    if (url.pathname === '/api/ratings') {
+      let body = {};
+      if (request.method === 'POST') { try { body = await request.json(); } catch {} }
+      const key = request.method === 'POST' ? body.key : url.searchParams.get('key');
+      if (!env.REFRESH_KEY || key !== env.REFRESH_KEY) return json({ error: 'Not allowed' }, 403);
+      const saved = (await env.WX.get('ratings', { type: 'json' })) || {};
+      if (request.method !== 'POST') return json(saved);
+      if (body.check) return json({ ok: true }); // the review table's "Save key" button checks the key
+      const { list } = await getParks(env, { build: false });
+      const r = ratingFromBody(body, new Set(list.map(p => p.id)));
+      if (r.error) return json({ error: r.error }, 400);
+      saved[r.id] = r.record;
+      await env.WX.put('ratings', JSON.stringify(saved));
+      return json({ ok: true, id: r.id, ...r.record });
+    }
+
+    // This weekend's top picks for a social post or the email, ranked by the same score as the site.
+    // /api/picks?metro=austin (statewide, austin, dfw, houston, san-antonio) or ?lat=..&lon=..&hrs=..
+    // Only parks rated 2 or 3 are included; add &all to include every park (for checking).
+    if (url.pathname === '/api/picks') {
+      const m = METROS[url.searchParams.get('metro') || 'statewide'];
+      const lat = +url.searchParams.get('lat') || m?.lat, lon = +url.searchParams.get('lon') || m?.lon;
+      const hrs = +url.searchParams.get('hrs') || m?.hrs || 2.5, n = Math.min(+url.searchParams.get('n') || 10, 50);
+      if (!lat || !lon) return json({ error: 'Unknown metro' }, 400);
+      const L = await env.WX.get('weekend', { type: 'json' });
+      if (!L) return json({ error: 'No forecast stored yet' }, 503);
+      const thu = url.searchParams.has('thu'), bans = Score.banSet(L), all = url.searchParams.has('all');
+      const parks = (await ratedParks(env)).map(p => Score.applyWeekend(p, L, { thu, bans }));
+      const rows = Score.rank(parks, { lon, lat, hrs, filter: p => all || Score.shareable(p) });
+      return json({
+        edition: m && !url.searchParams.get('lat') ? m.name : 'Custom', weekend: thu ? L.weekendLong : L.weekend,
+        forecastUpdated: L.updated, burnBansAsOf: L.bans?.asOf || null, onlyRated: !all,
+        picks: rows.slice(0, n).map(p => ({
+          id: p.id, name: p.name, type: p.type, county: p.county, score: p.full ? null : p.score, full: p.full,
+          parts: { weather: Math.round(p.ws), quality: p.qA, lesserKnown: p.lkA, sites: p.avA },
+          quality: p.q ?? null, qualityBy: p.qBy || null, driveHours: Math.round(p.h * 10) / 10,
+          forecast: { hi: p.w.hi, lo: p.w.lo, rain: p.w.rain, gust: p.w.gust },
+          sites: p.real ? { open: p.sites, cabins: p.cabins || 0, status: p.avst, asOf: L.avail[p.id]?.at || null } : null,
+          tentOnly: Score.tentOnly(p), walkInOnly: Score.walkInOnly(p),
+          burnBan: !!p.ban, book: p.book || null, highlight: p.hi || ''
+        }))
+      }, 200, { 'Cache-Control': 'public, max-age=300' });
     }
 
     if (url.pathname === '/api/refresh') {
@@ -123,6 +183,13 @@ export default {
     ctx.waitUntil(refresh(env));
   }
 };
+
+// The park list with quality ratings on it: drafts from public/ratings.json, hand-set ones from KV.
+async function ratedParks(env) {
+  const { list } = await getParks(env, { build: false });
+  const saved = (await env.WX.get('ratings', { type: 'json' })) || {};
+  return mergeRatings(list, draftRatings, saved);
+}
 
 async function nws(url) {
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/geo+json' } });
@@ -273,7 +340,7 @@ async function refresh(env, { rebuildParks = false } = {}) {
   const nights = weekendNights(win), long = longNights(win);   // Fri–Sat, and Thu–Sat while Thursday is ahead
   const fed = parks.map(p => ({ p, fid: facilityId(p) })).filter(x => x.fid)
     .filter(x => { const a = data.avail[x.p.id];
-      return !a || (!a.none && (!a.status || !a.kinds || (long && !a.long) || Date.now() - Date.parse(a.at) > AVAIL_MAX_AGE)); }) // missing fields = checked before those existed
+      return !a || (!a.none && (!a.status || !a.kinds || !a.layout || (long && !a.long) || Date.now() - Date.parse(a.at) > AVAIL_MAX_AGE)); }) // missing fields = checked before those existed
     .sort((a, b) => (data.avail[a.p.id]?.at || '').localeCompare(data.avail[b.p.id]?.at || ''));
   for (const { p, fid } of fed) {
     const urls = monthUrls(fid, long || nights);

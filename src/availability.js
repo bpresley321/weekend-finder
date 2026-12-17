@@ -29,10 +29,12 @@ export function facilityId(park) {
   return m ? m[1] : null;
 }
 
-// Count sites for the weekend from one or more month responses. Only individual overnight sites count.
+// Count sites for the weekend from one or more month responses. Only individual overnight sites count:
+// not group, day-use, picnic, parking, mooring or management sites, and not equestrian or boat-in sites
+// (they need a horse or a boat). Cabins and overnight shelters are counted separately (cabins), not in `both`.
 //   "Available" = reservable and open; "Open" = first-come, first-served and open;
 //   "Reserved" = booked; anything else ("Not Available", "Not Reservable", "Not Yet Released"...) = closed or not bookable.
-const INDIVIDUAL = s => !/group|management|picnic|parking|mooring|day use/i.test(s.type) &&
+const INDIVIDUAL = s => !/group|management|picnic|parking|mooring|day use|equestrian|horse|boat[ -]?in/i.test(s.type) &&
   !(/shelter/i.test(s.type) && !/overnight shelter/i.test(s.type)) && !/day/i.test(s.use || '');
 
 // What kind of site it is, from Recreation.gov's campsite type ("STANDARD ELECTRIC", "TENT ONLY NONELECTRIC", "WALK TO"...).
@@ -51,20 +53,22 @@ export function summarizeAvailability(months, nights) {
     sites[id] = sites[id] || { av: {}, type: s.campsite_type || '', use: s.type_of_use || '' };
     Object.assign(sites[id].av, s.availabilities || {});
   }
-  let both = 0, any = 0, fcfs = 0, reserved = 0, closed = 0, total = 0;
-  const kinds = {};
+  let both = 0, any = 0, fcfs = 0, reserved = 0, closed = 0, total = 0, cabins = 0;
+  const kinds = {}, layout = {};   // layout: every individual site by kind, open or not (to spot tent-only or walk-in-only campgrounds)
   for (const s of Object.values(sites)) {
     if (!INDIVIDUAL(s)) continue;
     total++;
+    const k = siteKind(s.type); layout[k] = (layout[k] || 0) + 1;
     const st = nights.map(d => s.av[`${d}T00:00:00Z`]);
-    if (st.every(v => v === 'Available')) { both++; const k = siteKind(s.type); kinds[k] = (kinds[k] || 0) + 1; }
+    if (st.every(v => v === 'Available')) { if (k === 'shelter') cabins++; else { both++; kinds[k] = (kinds[k] || 0) + 1; } }
     if (st.some(v => v === 'Available')) any++;
     if (st.some(v => v === 'Open')) fcfs++;
     if (st.some(v => v === 'Available' || v === 'Open')) continue;
     if (st.some(v => v === 'Reserved')) reserved++; else closed++;
   }
   // What to tell people when nothing is open: booked if most sites are reserved, closed if most aren't bookable.
-  const status = both || any ? 'open' : fcfs ? 'firstcome' : !total ? 'unknown'
+  // dayuse: the calendar lists sites, but none for an individual overnight stay (e.g. a day-use or group-only park).
+  const status = both || any ? 'open' : fcfs ? 'firstcome' : !total ? (Object.keys(sites).length ? 'dayuse' : 'unknown')
     : reserved >= closed ? 'booked' : closed > 0 ? 'closed' : 'unknown';
-  return { both, any, fcfs, reserved, closed, total, status, kinds };
+  return { both, any, fcfs, reserved, closed, total, status, kinds, cabins, layout };
 }

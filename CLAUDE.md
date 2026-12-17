@@ -30,6 +30,7 @@ Brand: "Camp This Weekend" + "TEXAS" in small spaced capitals; logo is a tent in
 - Burn bans: every 6 hours the refresh reads the Texas A&M Forest Service RSS feed (BURNBAN.XML; a feed meant for automated readers, read with our User-Agent) and stores the county list in the `weekend` record. The park list rebuild matches each park to its county using the Forest Service's county map (`src/bans.js`). The site credits and links the Forest Service burn ban page.
 - Request budget per run is 45 (free plan allows 50 outside requests): forecasts refresh every 3 hours per park, then leftover requests go to availability checks.
 - Recreation.gov's `state=TX` API filter misses many facilities (e.g. Airport Park, Holiday), so the full export file is the main federal source; the API query is only a fallback when that file is empty. `/api/facility?key=...&id=...` looks up one facility. (A location-sweep approach was tried and removed.)
+- Texas only: a campground must sit inside a Texas county outline; the ~15-mile nearest-county fallback applies only along the Rio Grande (south of 32°N, west of 97°W), because elsewhere it pulled in Oklahoma and Arkansas campgrounds across the Red River.
 - Preferred federal source: `.github/workflows/federal-campgrounds.yml` runs weekly (and by hand from GitHub's Actions tab), downloads Recreation.gov's RIDB full export, runs `scripts/build-federal.mjs`, and commits `public/federal-campgrounds.json` (Texas campgrounds with agency and county). When that file has 50+ entries the park rebuild uses it and skips the RIDB API. A newly deployed file triggers a park list rebuild automatically.
 - `/admin/parks.html` is a behind-the-scenes review table of every park (not linked from the site; robots.txt and a noindex tag keep it out of search). It is not password-protected.
 - `public/tx-zips.json` maps every Texas zip to a center point (Census ZCTA). The page labels a zip by the nearest town in its `TOWNS` list (within 25 miles), otherwise "ZIP 12345".
@@ -46,15 +47,22 @@ Brand: "Camp This Weekend" + "TEXAS" in small spaced capitals; logo is a tent in
 - The owner doesn't want their email public. Before this repo is made public or the site launches publicly,
   change `USER_AGENT` in `src/worker.js` from the email to a URL (the site's domain, or the GitHub repo link).
 
-## Scoring (in public/index.html)
-- Score = weather (0–100) + lesser-known adjustment (famous −8 … little-known +8) + open-sites adjustment
-  (6+ open +4, 3–5 open 0, 1–2 open −6, one night only −10, first-come only −4; no data 0). Above 90 it eases off by half.
+## Scoring (one method: public/score.js)
+- `public/score.js` is the only scoring code. The site page, the review table and `/api/picks` (social posts and the email) all load it, so what we post, email and show is ranked the same way. Never score parks anywhere else.
+- `/api/picks?metro=statewide|austin|dfw|houston|san-antonio` (parks within 2.5 h of the metro; `&thu` for the long weekend, `&all` to include unrated parks, `&n=` count) returns this weekend's ranked picks with the score broken into parts and "as of" times. Social and email use only parks rated 2 or 3.
+- Quality ratings (1 Skip −10, 2 Solid 0, 3 Standout +4, unrated 0) are set by Ben in `/admin/parks.html` (needs the owner key = REFRESH_KEY; saved in KV key `ratings`, backup at `/api/ratings?key=`). `public/ratings.json` holds bulk ratings (Ben approved the Dec 16 set, built from his Google Maps check; `by: "ben"`); ratings saved in the review table win. Unrated parks are left out of the file. Google ratings can't be pulled in or stored (Google's terms), so Ben checks Google by hand while rating.
+- The lesser-known boost (and the "Off the beaten path" chip) only applies to parks rated 2 or 3.
+- Score = weather (0–100) + quality + lesser-known adjustment (famous −8 … little-known +8) + open-sites adjustment
+  (6+ open 0 for now (was +4; off until state parks have availability), 3–5 open 0, 1–2 open −6, one night only −10, first-come only −4; no data 0). Above 90 it eases off by half.
 - Booked campgrounds show as Full (gray), not a score.
 - Cards: Weather / Sites Fri–Sat / Extras columns (one row when the list is 860px+ wide, otherwise under the park name), tinted by campground type. Each column shows what it added to the score.
 - Extras: Burn ban, "Hidden gem" only for parks marked `"gem": true` in public/parks.json (hand-picked), otherwise "Off the beaten path" for popularity 1–2; Dark skies; one "best nearby" pick; Lakeside/Riverside/Beach from name and highlight; Remote (90+ mi from a city) / Close to town (<20 mi). Max 3.
 - Federal open sites are split by kind (electric, no hookups, tent, walk-in, shelter) from Recreation.gov's campsite types.
+- Open-site counts leave out group, day-use, picnic, parking, mooring, management, equestrian and boat-in sites. Cabins and overnight shelters are counted separately (`cabins`, shown as their own line on the card). Status `dayuse` (calendar has sites but none for an individual overnight stay, e.g. Mustang at Benbrook) and `closed` are hidden everywhere (`hidden` in score.js).
+- "Tent only" chip: `tentOnly: true` in parks.json (hand-checked on Recreation.gov, e.g. Murrell Park: no RVs or trailers), or every bookable site is tent or walk-in (`layout` in the availability record). "Walk-in sites only" when every site is walk-in.
+- First-come (non-reservable) federal campgrounds have no Recreation.gov page, so their button is "Map" (Google Maps at the campground). Duplicate Recreation.gov records within half a mile are dropped (`dedupe` in scripts/build-federal.mjs).
 
 ## Open to-dos
-- Once state park availability arrives, revisit how open sites are shown and weighted (state parks have far more sites than most COE campgrounds, so the open-site steps may need to be relative to size).
+- Once state park availability arrives, Ben wants availability re-weighted into the score for all parks (the +4 for plenty of open sites was turned off Dec 16, 2026 because only federal campgrounds could earn it; `PLENTY_BONUS` in public/score.js). Revisit how open sites are shown and weighted (state parks have far more sites than most COE campgrounds, so the open-site steps may need to be relative to size).
 - Waiting on replies from Aspira and Texas Parks and Wildlife about state park availability data (requested Dec 13, 2026).
 - The site shows only parks with a real forecast; there is no stand-in or sample weather anymore.

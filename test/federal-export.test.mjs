@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCsv, agencyFor, buildFederal } from '../scripts/build-federal.mjs';
+import { parseCsv, agencyFor, buildFederal, dedupe } from '../scripts/build-federal.mjs';
 import { countyIndex } from '../src/bans.js';
 
 test('CSV parser handles quotes, commas and line breaks', () => {
@@ -43,4 +43,26 @@ test('skips day-use and group-only campgrounds using the campsite list', () => {
   ];
   const list = buildFederal(['1', '2', '3', '4'].map(fac), orgs, idx, ents, sites);
   assert.deepEqual(list.map(x => [x.FacilityID, x.sites]), [['4', 2]]);
+});
+
+test('keeps Rio Grande campgrounds just outside the outline, drops ones across the Red River', () => {
+  const orgs = [{ OrgID: '140', OrgName: 'National Park Service', OrgAbbrevName: 'NPS', OrgParentID: '' }, { OrgID: '130', OrgName: 'US Army Corps of Engineers', OrgAbbrevName: 'USACE', OrgParentID: '' }];
+  const idx = countyIndex([
+    { attributes: { NAME: 'Brewster', STATE_NAME: 'Texas' }, geometry: { rings: [[[-103.6, 29.2], [-102.9, 29.2], [-102.9, 30.0], [-103.6, 30.0], [-103.6, 29.2]]] } },
+    { attributes: { NAME: 'Grayson', STATE_NAME: 'Texas' }, geometry: { rings: [[[-96.95, 33.4], [-96.4, 33.4], [-96.4, 33.82], [-96.95, 33.82], [-96.95, 33.4]]] } }
+  ]);
+  const fac = (id, lat, lon, org) => ({ FacilityID: id, FacilityName: 'CAMP ' + id, FacilityTypeDescription: 'Campground', FacilityLatitude: String(lat), FacilityLongitude: String(lon), ParentOrgID: org, Reservable: 'true' });
+  const list = buildFederal([fac('1', 29.137, -103.522, '140'), fac('2', 33.851, -96.575, '130')], orgs, idx);
+  assert.deepEqual(list.map(x => [x.FacilityID, x.county]), [['1', 'BREWSTER']]);
+});
+
+test('drops duplicate first-come records next to the bookable campground or with the same name', () => {
+  const f = (id, name, lat, lon, Reservable, sites = null) => ({ FacilityID: id, FacilityName: name, FacilityLatitude: lat, FacilityLongitude: lon, Reservable, sites });
+  const out = dedupe([
+    f('232917', 'BEAR CREEK', 32.59972, -97.5, true, 46), f('248408', 'Mustang - Bear Creek Campground', 32.60419, -97.49472, false),
+    f('10085536', 'Sanford Yake Campground', 35.6, -101.6, false), f('10159747', 'Sanford Yake', 35.6, -101.6, false),
+    f('253635', 'East Bluff #1 Campground - Lake McClellan', 35.2, -100.87, false), f('253578', 'McDowell Campground', 35.2028, -100.8705, false),
+    f('232628', 'LOFERS BEND EAST', 31.9, -97.4, true, 60), f('233716', 'LOFERS BEND WEST', 31.9, -97.4, true, 70)
+  ]);
+  assert.deepEqual(out.map(x => x.FacilityID).sort(), ['10085536', '232628', '232917', '233716', '253578', '253635']);
 });
