@@ -93,6 +93,7 @@ export default {
       if (!env.REFRESH_KEY || key !== env.REFRESH_KEY) return json({ error: 'Not allowed' }, 403);
       const saved = (await env.WX.get('ratings', { type: 'json' })) || {};
       if (request.method !== 'POST') return json(saved);
+      if (body.check) return json({ ok: true }); // the review table's "Save key" button checks the key
       const { list } = await getParks(env, { build: false });
       const r = ratingFromBody(body, new Set(list.map(p => p.id)));
       if (r.error) return json({ error: r.error }, 400);
