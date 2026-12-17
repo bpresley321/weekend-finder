@@ -26,7 +26,7 @@ test('an unrated quiet campground with open sites no longer beats a rated park o
   const coe = S.scorePark(park({ id: 'coe', pop: 2, real: true, avst: 'open', sites: 30 }), home);
   const st = S.scorePark(park({ id: 'st', pop: 2, q: 3 }), home);
   assert.equal(coe.lkA, 0);
-  assert.equal(coe.avA, 4);
+  assert.equal(coe.avA, 0);   // no +4 for plenty of sites until state parks have availability
   assert.ok(st.score > coe.score);
 });
 
@@ -47,8 +47,8 @@ test('applyWeekend reads forecast, open sites and burn bans', () => {
 
 test('ratings: saved beat drafts, cleared by hand stays unrated, drafts file is valid', () => {
   const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
-  const out = mergeRatings(list, { a: { q: 2 }, b: { q: 3 }, c: { q: 2 } }, { b: { q: 1, note: 'run down' }, c: { q: null } });
-  assert.deepEqual(out.map(p => [p.q, p.qBy]), [[2, 'draft'], [1, 'ben'], [undefined, 'ben'], [undefined, '']]);
+  const out = mergeRatings(list, { a: { q: 2 }, b: { q: 3 }, c: { q: 2 }, d: { q: 3, by: 'ben' } }, { b: { q: 1, note: 'run down' }, c: { q: null } });
+  assert.deepEqual(out.map(p => [p.q, p.qBy]), [[2, 'draft'], [1, 'ben'], [undefined, 'ben'], [3, 'ben']]);
   const drafts = JSON.parse(readFileSync(new URL('../public/ratings.json', import.meta.url)));
   for (const [id, r] of Object.entries(drafts)) assert.ok([1, 2, 3].includes(r.q), id);
 });

@@ -41,9 +41,13 @@ const rated = p => p.q === 1 || p.q === 2 || p.q === 3;
 // Lesser-known: famous parks −8 ... little-known +8 (popularity 1 to 5). The boost only goes to parks
 // rated 2 or 3, so a campground nobody has checked can't climb just for being quiet.
 const lkAdj = (pop, q) => { const n = Math.round((3 - (pop ?? 3)) * 4); return n > 0 && !(q >= 2) ? 0 : n; };
-// Open sites, where we have real availability: plenty open +4, a few 0, one or two −6, one night only −10, first-come only −4.
+// Open sites, where we have real availability: a few or plenty 0, one or two −6, one night only −10, first-come only −4.
 // No data (state parks for now) adds nothing. Booked campgrounds show as Full instead of a score.
-const avAdj = p => !p.real || !['open', 'firstcome'].includes(p.avst) ? 0 : p.sites >= 6 ? 4 : p.sites >= 3 ? 0 : p.sites > 0 ? -6 : p.any > 0 ? -10 : p.fcfs ? -4 : 0;
+// The +4 for 6+ open sites is off until state parks have live availability too (Ben, Dec 16, 2026): only federal
+// campgrounds could earn it, so it ranked by park type rather than quality. When state availability arrives, re-weight
+// availability for everyone (likely relative to campground size) — see "Open to-dos" in CLAUDE.md.
+const PLENTY_BONUS = 0;
+const avAdj = p => !p.real || !['open', 'firstcome'].includes(p.avst) ? 0 : p.sites >= 6 ? PLENTY_BONUS : p.sites >= 3 ? 0 : p.sites > 0 ? -6 : p.any > 0 ? -10 : p.fcfs ? -4 : 0;
 // Social posts and the email only use parks rated 2 or 3.
 const shareable = p => p.q >= 2;
 

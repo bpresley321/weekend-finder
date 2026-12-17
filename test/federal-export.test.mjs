@@ -44,3 +44,14 @@ test('skips day-use and group-only campgrounds using the campsite list', () => {
   const list = buildFederal(['1', '2', '3', '4'].map(fac), orgs, idx, ents, sites);
   assert.deepEqual(list.map(x => [x.FacilityID, x.sites]), [['4', 2]]);
 });
+
+test('keeps Rio Grande campgrounds just outside the outline, drops ones across the Red River', () => {
+  const orgs = [{ OrgID: '140', OrgName: 'National Park Service', OrgAbbrevName: 'NPS', OrgParentID: '' }, { OrgID: '130', OrgName: 'US Army Corps of Engineers', OrgAbbrevName: 'USACE', OrgParentID: '' }];
+  const idx = countyIndex([
+    { attributes: { NAME: 'Brewster', STATE_NAME: 'Texas' }, geometry: { rings: [[[-103.6, 29.2], [-102.9, 29.2], [-102.9, 30.0], [-103.6, 30.0], [-103.6, 29.2]]] } },
+    { attributes: { NAME: 'Grayson', STATE_NAME: 'Texas' }, geometry: { rings: [[[-96.95, 33.4], [-96.4, 33.4], [-96.4, 33.82], [-96.95, 33.82], [-96.95, 33.4]]] } }
+  ]);
+  const fac = (id, lat, lon, org) => ({ FacilityID: id, FacilityName: 'CAMP ' + id, FacilityTypeDescription: 'Campground', FacilityLatitude: String(lat), FacilityLongitude: String(lon), ParentOrgID: org, Reservable: 'true' });
+  const list = buildFederal([fac('1', 29.137, -103.522, '140'), fac('2', 33.851, -96.575, '130')], orgs, idx);
+  assert.deepEqual(list.map(x => [x.FacilityID, x.county]), [['1', 'BREWSTER']]);
+});
