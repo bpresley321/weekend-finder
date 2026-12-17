@@ -45,6 +45,7 @@ Brand: "Camp This Weekend" + "TEXAS" in small spaced capitals; logo is a tent in
 ## Before going public
 - The owner doesn't want their email public. Before this repo is made public or the site launches publicly,
   change `USER_AGENT` in `src/worker.js` from the email to a URL (the site's domain, or the GitHub repo link).
+- When the site goes live, remind Ben to add the Cloudflare connector in Claude (lets Claude read the Worker's logs, KV data and deploy status for debugging).
 
 ## Scoring (in public/index.html)
 - Score = weather (0–100) + lesser-known adjustment (famous −8 … little-known +8) + open-sites adjustment
