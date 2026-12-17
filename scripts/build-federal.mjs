@@ -92,7 +92,10 @@ export function buildFederal(facilities, organizations, index, orgEntities = [],
     if (/^false$/i.test(f.Enabled || '')) continue;
     const lat = +f.FacilityLatitude, lon = +f.FacilityLongitude;
     if (!(lat > 25.5 && lat < 37 && lon > -107 && lon < -93)) continue;   // quick box first
-    const county = index ? (countyOf(index, lon, lat) || nearestCounty(index, lon, lat)) : null;
+    // Inside a Texas county, or, only along the Rio Grande (south of 32°N, west of 97°W), within ~15 miles of one:
+    // the simplified county outlines can leave river campgrounds like Big Bend's Cottonwood just outside. Elsewhere
+    // the nearest-county fallback pulled in Oklahoma and Arkansas campgrounds across the Red River (Lake Texoma, Millwood).
+    const county = index ? (countyOf(index, lon, lat) || (lat < 32 && lon < -97 ? nearestCounty(index, lon, lat) : null)) : null;
     if (index ? !county : !roughTexas(lon, lat)) continue;               // Texas only
     const c = counts.get(String(f.FacilityID));
     if (c && c.individual === 0) continue;   // day-use, group-only or picnic areas: nothing to book for a night
