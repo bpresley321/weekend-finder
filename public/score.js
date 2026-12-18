@@ -44,7 +44,8 @@ const lkAdj = (pop, q) => { const n = Math.round((3 - (pop ?? 3)) * 4); return n
 // Open sites, where we have real availability: a few or plenty 0, one or two −6, one night only −10, first-come only −4.
 // No data (state parks for now) adds nothing. Booked campgrounds show as Full instead of a score.
 // The +4 for 6+ open sites is off until state parks have live availability too (Ben, Dec 16, 2026): only federal
-// campgrounds could earn it, so it ranked by park type rather than quality. When state availability arrives, re-weight
+// campgrounds could earn it, so it ranked by park type rather than quality. Aspira refused automated access (Dec 17, 2026),
+// so this stays blocked unless a permitted source appears. If one does, re-weight
 // availability for everyone (likely relative to campground size) — see "Open to-dos" in CLAUDE.md.
 const PLENTY_BONUS = 0;
 const avAdj = p => !p.real || !['open', 'firstcome'].includes(p.avst) ? 0 : p.sites >= 6 ? PLENTY_BONUS : p.sites >= 3 ? 0 : p.sites > 0 ? -6 : p.any > 0 ? -10 : p.fcfs ? -4 : 0;

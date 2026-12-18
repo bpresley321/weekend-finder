@@ -40,7 +40,8 @@ Brand: "Camp This Weekend" + "TEXAS" in small spaced capitals; logo is a tent in
 - Camper type is hidden on the page (always "all") until it changes results visibly, e.g. RV = electric sites, tent = tent/standard sites.
 
 ## Data notes
-- Open sites: real for federal campgrounds (Recreation.gov's month availability feed, read about twice a day per campground, never booking; `src/availability.js`). State parks have no availability until Aspira/TPWD grant permission (Aspira's terms forbid automated access without written consent), so the page shows "check booking site" and leaves availability out of their score. Drive times are estimates.
+- Open sites: real for federal campgrounds (Recreation.gov's month availability feed, read about twice a day per campground, never booking; `src/availability.js`). State parks have no availability, so the page shows "check booking site" and leaves availability out of their score.
+- **Off-limits: Aspira / ReserveAmerica.** Aspira refused in writing (Dec 17, 2026) any automated access, scraping or scheduled availability checks on ReserveAmerica or any Aspira-hosted reservation site (including texasstateparks.reserveamerica.com and Texas state park booking), at any frequency. Never add code, scheduled jobs, workflows or one-off scripts that request those hosts, and don't fetch them from Claude's workspace either. Plain links people click to book are fine. `test/no-aspira.test.mjs` fails if `src/`, `scripts/` or `.github/` mention those hosts. Drive times are estimates.
 - Popularity (for the lesser-known boost) is hand-estimated; regions for non-curated parks are approximated from location.
 
 ## Before going public
@@ -63,6 +64,6 @@ Brand: "Camp This Weekend" + "TEXAS" in small spaced capitals; logo is a tent in
 - First-come (non-reservable) federal campgrounds have no Recreation.gov page, so their button is "Map" (Google Maps at the campground). Duplicate Recreation.gov records within half a mile are dropped (`dedupe` in scripts/build-federal.mjs).
 
 ## Open to-dos
-- Once state park availability arrives, Ben wants availability re-weighted into the score for all parks (the +4 for plenty of open sites was turned off Dec 16, 2026 because only federal campgrounds could earn it; `PLENTY_BONUS` in public/score.js). Revisit how open sites are shown and weighted (state parks have far more sites than most COE campgrounds, so the open-site steps may need to be relative to size).
-- Waiting on replies from Aspira and Texas Parks and Wildlife about state park availability data (requested Dec 13, 2026).
+- BLOCKED (Aspira refused, Dec 17, 2026): re-weighting the score for state park availability, unless a permitted source appears (e.g. TPWD itself sharing data in writing). Until then, Ben wanted availability re-weighted into the score for all parks (the +4 for plenty of open sites was turned off Dec 16, 2026 because only federal campgrounds could earn it; `PLENTY_BONUS` in public/score.js). Revisit how open sites are shown and weighted (state parks have far more sites than most COE campgrounds, so the open-site steps may need to be relative to size).
+- Aspira replied Dec 17, 2026: no API, no partner feed, no permission for automated access. Still waiting on Texas Parks and Wildlife (requested Dec 13, 2026); only a written OK from TPWD for a source that isn't an Aspira-hosted site would unblock this.
 - The site shows only parks with a real forecast; there is no stand-in or sample weather anymore.
